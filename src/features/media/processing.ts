@@ -84,14 +84,12 @@ export async function inspectUpload(input: Uint8Array, declared: UploadType): Pr
 
   try {
     const animated = mime === 'image/gif' || mime === 'image/webp';
-    const image = sharp(input, { animated, limitInputPixels: MAX_INPUT_PIXELS })
-      .rotate()
-      .resize({
-        width: MAX_LONG_EDGE,
-        height: MAX_LONG_EDGE,
-        fit: 'inside',
-        withoutEnlargement: true,
-      });
+    const image = sharp(input, { animated, limitInputPixels: MAX_INPUT_PIXELS }).rotate().resize({
+      width: MAX_LONG_EDGE,
+      height: MAX_LONG_EDGE,
+      fit: 'inside',
+      withoutEnlargement: true,
+    });
     const { data, info } = await encode(image, mime);
     return {
       ok: true,
