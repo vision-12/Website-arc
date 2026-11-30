@@ -13,6 +13,7 @@ export const enGB = {
   },
   saveState: {
     saved: 'All changes saved',
+    pending: 'Unsaved changes',
     saving: 'Saving…',
     unsaved: 'Not saved — check your connection',
   },
