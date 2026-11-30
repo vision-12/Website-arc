@@ -42,3 +42,50 @@ describe('proxy', () => {
     expect((await proxy(req('/administration-policy'))).status).toBe(200);
   });
 });
+
+describe('proxy — old addresses (redirects)', () => {
+  const rows = [
+    { from_path: '/fees', to_path: '/school-fees', status_code: 308 },
+    { from_path: '/about/old-history', to_path: '/about/history', status_code: 301 },
+  ];
+
+  beforeEach(async () => {
+    const { resetRedirectCache } = await import('@/lib/redirects/lookup');
+    resetRedirectCache();
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://db.example.test');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url.includes('/rest/v1/redirects')
+          ? Promise.resolve(new Response(JSON.stringify(rows), { status: 200 }))
+          : Promise.reject(new Error('offline')),
+      ),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sends an old address to the new one with its status, keeping the query', async () => {
+    const res = await proxy(req('/fees?term=1'));
+    expect(res.status).toBe(308);
+    expect(res.headers.get('location')).toBe('https://www.example-school.test/school-fees?term=1');
+    const moved = await proxy(req('/about/old-history/'));
+    expect(moved.status).toBe(301);
+  });
+
+  it('never redirects the admin area, files or unknown addresses', async () => {
+    expect((await proxy(req('/school-fees'))).status).toBe(200);
+    expect((await proxy(req('/fees.pdf'))).status).toBe(200);
+    expect((await proxy(req('/admin/pages'))).status).toBe(307); // login, not a redirect target
+  });
+
+  it('keeps serving pages when the redirect table is unreachable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('down'))),
+    );
+    const { resetRedirectCache } = await import('@/lib/redirects/lookup');
+    resetRedirectCache();
+    expect((await proxy(req('/fees'))).status).toBe(200);
+  });
+});

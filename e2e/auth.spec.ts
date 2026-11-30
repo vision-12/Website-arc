@@ -25,6 +25,7 @@ const S = {
   users: 'Users & permissions',
   settings: 'Settings',
   activity: 'Activity log',
+  trash: 'Trash',
 };
 const CONTENT_VIEWS = [S.pages, S.news, S.academics, S.events, S.gallery, S.staff, S.resources];
 
@@ -47,7 +48,8 @@ const SIDEBAR: Record<string, string[]> = {
     S.users,
     S.activity,
   ],
-  content_editor: [S.overview, ...CONTENT_VIEWS, S.media, S.appearance],
+  // Trash: anyone with a .delete permission (pages.delete, media.delete) or trash.purge.
+  content_editor: [S.overview, ...CONTENT_VIEWS, S.media, S.appearance, S.trash],
   events_manager: [S.overview, ...CONTENT_VIEWS, S.media],
   read_only_staff: [S.overview, ...CONTENT_VIEWS, S.media, S.appearance],
   platform_support: [S.overview, ...CONTENT_VIEWS, S.media, S.appearance, S.settings, S.activity],

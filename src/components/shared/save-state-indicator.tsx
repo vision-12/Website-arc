@@ -1,12 +1,20 @@
-import { CheckCircle2, CloudOff, Loader2 } from 'lucide-react';
+import { CheckCircle2, CircleDot, CloudOff, Loader2 } from 'lucide-react';
 import { t } from '@/lib/i18n/t';
 import { cn } from '@/lib/utils';
 
-export type SaveState = 'saved' | 'saving' | 'unsaved';
+export type SaveState = 'saved' | 'pending' | 'saving' | 'unsaved';
 
-const ICONS = { saved: CheckCircle2, saving: Loader2, unsaved: CloudOff } as const;
+const ICONS = {
+  saved: CheckCircle2,
+  pending: CircleDot,
+  saving: Loader2,
+  unsaved: CloudOff,
+} as const;
 
-/** The three save states every admin form shows (MP §11). Announced politely to screen readers. */
+/**
+ * The save states every admin form shows (MP §11): saved, changes waiting for autosave, saving,
+ * and failed. Announced politely to screen readers.
+ */
 export function SaveStateIndicator({ state, className }: { state: SaveState; className?: string }) {
   const Icon = ICONS[state];
   return (

@@ -1,0 +1,146 @@
+/* ProseMirror's base rules (Tiptap's injectCSS is off: the CSP blocks runtime <style> elements). */
+.ProseMirror {
+  position: relative;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0;
+}
+.ProseMirror [contenteditable='false'] {
+  white-space: normal;
+}
+.ProseMirror [contenteditable='false'] [contenteditable='true'] {
+  white-space: pre-wrap;
+}
+img.ProseMirror-separator {
+  display: inline !important;
+  border: none !important;
+  margin: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.ProseMirror-gapcursor {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  margin: 0 !important;
+}
+.ProseMirror-gapcursor::after {
+  content: '';
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+  border-top: 1px solid currentColor;
+}
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+.ProseMirror-hideselection * {
+  caret-color: transparent;
+}
+.ProseMirror .tableWrapper {
+  overflow-x: auto;
+}
+
+/* Admin rich-text editor (Phase 4). Close to the public .tpl-prose rhythm so editors see roughly
+   what visitors will, without the school's template styles leaking into the admin. */
+.rt-editor-content {
+  min-height: 18rem;
+  padding: 1rem 1.25rem;
+  line-height: 1.7;
+  outline: none;
+}
+.rt-editor-content:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+.rt-editor-content > * + * {
+  margin-top: 0.9em;
+}
+.rt-editor-content :where(h2, h3, h4) {
+  margin-top: 1.4em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.rt-editor-content h2 {
+  font-size: 1.5rem;
+}
+.rt-editor-content h3 {
+  font-size: 1.25rem;
+}
+.rt-editor-content h4 {
+  font-size: 1.05rem;
+}
+.rt-editor-content :where(ul, ol) {
+  padding-left: 1.25rem;
+}
+.rt-editor-content ul {
+  list-style: disc;
+}
+.rt-editor-content ol {
+  list-style: decimal;
+}
+.rt-editor-content a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.rt-editor-content blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 1rem;
+  color: var(--muted-foreground);
+}
+.rt-editor-content table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.rt-editor-content :where(th, td) {
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.6rem;
+  vertical-align: top;
+}
+.rt-editor-content th {
+  background: var(--muted);
+  font-weight: 600;
+}
+.rt-editor-content .selectedCell {
+  background: color-mix(in oklab, var(--ring) 18%, transparent);
+}
+.rt-editor-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}
+.rt-editor-figure {
+  margin-block: 1.2em;
+  border-radius: 0.5rem;
+}
+.rt-editor-figure img {
+  display: block;
+  max-height: 24rem;
+  width: auto;
+  max-width: 100%;
+  border-radius: 0.5rem;
+}
+.rt-editor-figure.is-selected {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+.rt-editor-warning,
+.rt-editor-missing {
+  margin-top: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--destructive);
+}
+.rt-editor-missing {
+  border: 1px dashed var(--destructive);
+  border-radius: 0.5rem;
+  padding: 1rem;
+}

@@ -1,14 +1,11 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { CacheTags } from '@/lib/cache/tags';
-import { publicEnv } from '@/lib/env/public';
+import { publicObjectUrl } from '@/lib/storage/public-url';
 import { createPublicClient } from '@/lib/supabase/server';
 import type { ImageRef } from '../../types';
 
-/** Public URL of an object in a public bucket (the `media` bucket is read by URL, never listed). */
-export function publicObjectUrl(bucket: string, path: string): string {
-  return `${publicEnv.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
-}
+export { publicObjectUrl };
 
 /**
  * Resolves media ids to presentation-ready images. Unknown, deleted or non-image ids are simply
@@ -23,7 +20,7 @@ export async function getImageRefs(ids: readonly string[]): Promise<Record<strin
 
   const { data, error } = await createPublicClient()
     .from('media_assets')
-    .select('id, kind, bucket, path, width, height, alt_text, lqip')
+    .select('id, kind, bucket, path, width, height, alt_text, caption, lqip')
     .in('id', unique)
     .is('deleted_at', null);
   if (error) return {};
@@ -37,6 +34,7 @@ export async function getImageRefs(ids: readonly string[]): Promise<Record<strin
       height: row.height,
       alt: row.alt_text ?? '',
       ...(row.lqip ? { lqip: row.lqip } : {}),
+      ...(row.caption ? { caption: row.caption } : {}),
     };
   }
   return refs;

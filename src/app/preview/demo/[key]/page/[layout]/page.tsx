@@ -8,10 +8,9 @@ import { resolveShell } from '@/features/templates/shared/shell';
 import { TemplatePage } from '@/features/templates/shared/template-page';
 import { themeStyle } from '@/features/templates/shared/theme-style';
 import { RichText } from '@/features/templates/shared/ui/rich-text';
-import { SmartLink } from '@/features/templates/shared/ui/smart-link';
+import { SectionNav } from '@/features/templates/shared/ui/section-nav';
 import type { PageFrameProps } from '@/features/templates/types';
 import { currentYear } from '@/lib/dates/current-year';
-import { t } from '@/lib/i18n/t';
 
 const KEYS = Theme.shape.template.options;
 const LAYOUTS = {
@@ -60,24 +59,7 @@ export default async function TemplateDemoInnerPage({
         layout={frameLayout}
         title={page.title}
         breadcrumbs={page.breadcrumbs}
-        sidebar={
-          <nav aria-label={t('site.inThisSection')}>
-            <h2 className="tpl-label text-tpl-ink-muted">{t('site.inThisSection')}</h2>
-            <ul className="mt-3 space-y-1">
-              {page.sectionLinks.map((link) => (
-                <li key={link.href}>
-                  <SmartLink
-                    href={link.href}
-                    className="flex min-h-11 items-center font-medium aria-[current=page]:text-tpl-brand-text"
-                    {...(link.current ? { 'aria-current': 'page' as const } : {})}
-                  >
-                    {link.label}
-                  </SmartLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        }
+        sidebar={<SectionNav links={page.sectionLinks} />}
       >
         <RichText {...(frameLayout === 'wide' ? { className: 'max-w-3xl' } : {})}>
           {page.body}

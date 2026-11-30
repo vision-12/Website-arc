@@ -13,6 +13,7 @@ export const enGB = {
   },
   saveState: {
     saved: 'All changes saved',
+    pending: 'Unsaved changes',
     saving: 'Saving…',
     unsaved: 'Not saved — check your connection',
   },
@@ -42,6 +43,7 @@ export const enGB = {
       users: 'Users & permissions',
       settings: 'Settings',
       activity: 'Activity log',
+      trash: 'Trash',
     },
     overview: {
       heading: 'Overview',
@@ -104,6 +106,7 @@ export const enGB = {
     copyright: '© {year} {name}',
     credit: 'Website by Altrastate',
     breadcrumb: 'Breadcrumb',
+    home: 'Home',
     inThisSection: 'In this section',
     quoteBy: 'Quote from {name}',
     founded: 'Founded {year}',

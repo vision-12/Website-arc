@@ -75,3 +75,11 @@ Next.js 16 App Router · React 19 · TypeScript strict · Tailwind v4 (`@theme i
 - next/font fallbacks use `local(Arial)`/`local(Times New Roman)`, absent on Android and Linux. `src/lib/fonts/fallbacks.css` covers them; rerun `node scripts/generate-font-fallbacks.mjs` after adding a family.
 - Links named by their visible text: no `aria-label` that differs from it (WCAG 2.5.3). E2E axe runs after `settleEntrance()`, or contrast is measured mid-fade.
 - Glass (`.tpl-glass`) only on floating controls; backdrop blur only on fine pointers. `/preview/template/*` is the only frameable route (`'self'`).
+- `AFTER UPDATE OF col` triggers fire only when `col` is in the UPDATE's SET list, not when a BEFORE trigger changes it. Use `WHEN (new.col is distinct from old.col)` (Phase 4 fixed the page-path cascade this way).
+- No Docker? `scripts/db-local/check.sh` runs migrations, seed, pgTAP, plpgsql_check (`--lint`), advisors (`--advisors`) and type generation (`--types`) on plain Postgres 16. CI's real stack stays the authority.
+- `src/types/database.ts` must equal `supabase gen types` output exactly. Function arguments are never nullable there: give optional arguments a default (and put them last) instead of passing null.
+- plpgsql_check (CI `db lint`) fails on untyped literals (`'{}'` → `'{}'::text[]`) and on `returns table` filled by dynamic SQL; return jsonb instead.
+- Tiptap: `injectCSS: false` (the CSP blocks its runtime `<style>`); ProseMirror's base rules live in `rich-text-editor.css`. Content goes through `createContentActions` (`features/content/lifecycle.ts`) and `save_content`; register new tables with `private.register_content_entity`.
+- React Compiler lint: no ref writes or reads during render, no `setState` directly in effects, no mutating hook results. Adjust state during render (`if (prop !== prev) …`) or mount a dialog's form only while open.
+- The `(public)/[...path]` catch-all makes any `/…` string a typed `Route`; run `npm run typecheck` (typegen) before `npm run lint`, or stale route types cause false lint errors.
+- Unknown CMS addresses: the first visit is a soft 404 (200 + noindex, the App Shell already streamed); the cached entry then returns 404.

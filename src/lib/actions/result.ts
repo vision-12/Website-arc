@@ -16,6 +16,11 @@ export type ErrorCode =
   | 'INTAKE_CLOSED'
   | 'UPLOAD_REJECTED'
   | 'CONTRAST_TOO_LOW'
+  | 'MEDIA_NOT_READY'
+  | 'SLUG_TAKEN'
+  | 'PAGE_HAS_CHILDREN'
+  | 'SYSTEM_PAGE'
+  | 'PARENT_IN_TRASH'
   | 'INTERNAL';
 
 export interface ActionError {

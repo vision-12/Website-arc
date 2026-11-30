@@ -81,6 +81,64 @@ describe('renderRichText', () => {
   });
 });
 
+describe('renderRichText — Phase 4 nodes', () => {
+  const id = '0d3e0000-0000-4000-8000-000000000001';
+
+  it('renders media images through the caller, and drops them when there is no renderer', () => {
+    const doc = { type: 'doc', content: [{ type: 'image', attrs: { mediaId: id } }] };
+    const withImages = renderToStaticMarkup(
+      <>
+        {renderRichText(doc, { renderImage: (mediaId) => <span data-media={mediaId}>photo</span> })}
+      </>,
+    );
+    expect(withImages).toContain(`data-media="${id}"`);
+    expect(html(doc)).not.toContain('photo');
+  });
+
+  it('ignores any URL stored on an image node', () => {
+    const out = html({
+      type: 'doc',
+      content: [{ type: 'image', attrs: { mediaId: id, src: 'https://tracker.example/p.gif' } }],
+    });
+    expect(out).not.toContain('tracker');
+  });
+
+  it('renders alignment as classes, not inline styles', () => {
+    const out = html({
+      type: 'doc',
+      content: [
+        { type: 'paragraph', attrs: { textAlign: 'center' }, content: [text('Centred')] },
+        { type: 'heading', attrs: { level: 3, textAlign: 'right' }, content: [text('Right')] },
+      ],
+    });
+    expect(out).toContain('<p class="text-center">Centred</p>');
+    expect(out).toContain('<h3 class="text-right">Right</h3>');
+    expect(out).not.toContain('style=');
+  });
+
+  it('renders tables inside a focusable scroll region with header cells', () => {
+    const cell = (type: string, value: string) => ({ type, content: [para(text(value))] });
+    const out = html({
+      type: 'doc',
+      content: [
+        {
+          type: 'table',
+          content: [
+            {
+              type: 'tableRow',
+              content: [cell('tableHeader', 'Term'), cell('tableHeader', 'Fee')],
+            },
+            { type: 'tableRow', content: [cell('tableCell', 'One'), cell('tableCell', 'UGX 1')] },
+          ],
+        },
+      ],
+    });
+    expect(out).toContain('<div class="rt-table" role="region" aria-label="Table" tabindex="0">');
+    expect(out).toContain('<th scope="col"><p>Term</p></th>');
+    expect(out).toContain('<td><p>UGX 1</p></td>');
+  });
+});
+
 describe('safeHref', () => {
   it.each([
     ['/admissions', '/admissions'],

@@ -83,6 +83,17 @@ export async function requirePermission(permission: string): Promise<Access> {
   return access;
 }
 
+/**
+ * For actions that more than one permission allows (e.g. publishing: `.publish`, or `.approve`
+ * when the approval workflow is on). The database trigger still enforces the exact rule (spec §2.3).
+ */
+export async function requireAnyPermission(permissions: readonly string[]): Promise<Access> {
+  const access = await requireUser();
+  const held = permissions.find((p) => access.permissions.has(p));
+  if (!held) throw new ForbiddenError(permissions.join(' | '));
+  return requirePermission(held);
+}
+
 export function can(access: Access | null, permission: string): boolean {
   return !!access && access.status === 'active' && access.permissions.has(permission);
 }
