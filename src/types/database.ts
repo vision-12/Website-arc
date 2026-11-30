@@ -884,6 +884,8 @@ export type Database = {
           data: NonNullable<Json>;
           entity_id: string;
           entity_type: string;
+          submitted_at: string | null;
+          submitted_by: string | null;
           updated_at: string;
           updated_by: string;
         };
@@ -893,6 +895,8 @@ export type Database = {
           data: NonNullable<Json>;
           entity_id: string;
           entity_type: string;
+          submitted_at?: string | null;
+          submitted_by?: string | null;
           updated_at?: string;
           updated_by: string;
         };
@@ -901,10 +905,19 @@ export type Database = {
           data?: NonNullable<Json>;
           entity_id?: string;
           entity_type?: string;
+          submitted_at?: string | null;
+          submitted_by?: string | null;
           updated_at?: string;
           updated_by?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'content_drafts_submitted_by_fkey';
+            columns: ['submitted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'content_drafts_updated_by_fkey';
             columns: ['updated_by'];
@@ -1031,6 +1044,7 @@ export type Database = {
           blurhash: string | null;
           bucket: string;
           caption: string | null;
+          confirmed_at: string | null;
           created_at: string;
           deleted_at: string | null;
           deleted_by: string | null;
@@ -1054,6 +1068,7 @@ export type Database = {
           blurhash?: string | null;
           bucket: string;
           caption?: string | null;
+          confirmed_at?: string | null;
           created_at?: string;
           deleted_at?: string | null;
           deleted_by?: string | null;
@@ -1076,6 +1091,7 @@ export type Database = {
           blurhash?: string | null;
           bucket?: string;
           caption?: string | null;
+          confirmed_at?: string | null;
           created_at?: string;
           deleted_at?: string | null;
           deleted_by?: string | null;
@@ -1652,6 +1668,11 @@ export type Database = {
     };
     Functions: {
       accept_invite: { Args: { p_full_name: string }; Returns: undefined };
+      autosave_content: {
+        Args: { p_base_version: number; p_data: Json; p_id: string; p_table: string };
+        Returns: Json;
+      };
+      confirm_media_asset: { Args: { p_payload: string; p_ticket: Json }; Returns: Json };
       has_permission: { Args: { p: string }; Returns: boolean };
       housekeeping: { Args: Record<PropertyKey, never>; Returns: Json };
       log_activity: {
@@ -1666,10 +1687,37 @@ export type Database = {
         };
         Returns: number;
       };
+      move_page: {
+        Args: { p_id: string; p_parent_id: string | null; p_position: number; p_version: number };
+        Returns: Json;
+      };
       my_access: { Args: Record<PropertyKey, never>; Returns: Json };
+      profile_names: {
+        Args: { p_ids: string[] };
+        Returns: { full_name: string; id: string }[];
+      };
+      publish_due: {
+        Args: Record<PropertyKey, never>;
+        Returns: { entity_id: string; entity_table: string; path: string | null }[];
+      };
       rate_limit_check_auth: { Args: { p_payload: string; p_ticket: Json }; Returns: boolean };
       record_login: { Args: Record<PropertyKey, never>; Returns: undefined };
+      request_review: {
+        Args: { p_id: string; p_submit: boolean; p_table: string };
+        Returns: undefined;
+      };
       revoke_user_sessions: { Args: { p_user: string }; Returns: number };
+      save_content: {
+        Args: {
+          p_id: string;
+          p_op?: string;
+          p_patch?: Json;
+          p_publish_at?: string;
+          p_table: string;
+          p_version: number;
+        };
+        Returns: Json;
+      };
       update_private_settings: { Args: { p_value: Json; p_version: number }; Returns: number };
       update_site_settings: {
         Args: { p_section: string; p_value: Json; p_version: number };
