@@ -21,6 +21,12 @@ export const MESSAGES: Record<ErrorCode, string> = {
   INTAKE_CLOSED: 'Applications for this intake are closed.',
   UPLOAD_REJECTED: "This file couldn't be checked. Please upload a PDF, JPG or PNG.",
   CONTRAST_TOO_LOW: 'These colours are hard to read together.',
+  MEDIA_NOT_READY:
+    'A photo or file on this page is still being checked or is in Trash. Choose another one or try again in a moment.',
+  SLUG_TAKEN: 'Another page already uses this web address. Choose a different one.',
+  PAGE_HAS_CHILDREN: 'This page has sub-pages. Move or delete them first.',
+  SYSTEM_PAGE: 'This page is part of the website’s structure, so it can’t be moved or deleted.',
+  PARENT_IN_TRASH: 'The page this belongs under is in Trash. Restore that page first.',
   INTERNAL: 'Something went wrong on our side. Please try again.',
 };
 
@@ -36,6 +42,12 @@ const DB_MESSAGE_CODES: ReadonlySet<string> = new Set([
   'FORBIDDEN',
   'VALIDATION',
   'INTAKE_CLOSED',
+  'NOT_FOUND',
+  'UPLOAD_REJECTED',
+  'MEDIA_NOT_READY',
+  'PAGE_HAS_CHILDREN',
+  'SYSTEM_PAGE',
+  'PARENT_IN_TRASH',
 ]);
 
 interface PgLikeError {
@@ -72,6 +84,11 @@ export function toActionError(error: unknown): ActionError {
     switch (error.code) {
       case '40001':
         return from('CONFLICT');
+      case '23505':
+        // A unique address (page path, slug) is taken; other unique keys are a validation problem.
+        return from(/_(path|slug)_/.test(error.message ?? '') ? 'SLUG_TAKEN' : 'VALIDATION');
+      case 'P0002':
+        return from('NOT_FOUND');
       case 'PT429':
         return from('RATE_LIMITED');
       case '42501':

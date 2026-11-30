@@ -29,11 +29,28 @@ describe('toActionError — nothing raw reaches the browser', () => {
       { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' },
       'NOT_FOUND',
     ],
+    [{ code: '23514', message: 'ALT_TEXT_REQUIRED' }, 'ALT_TEXT_REQUIRED'],
+    [{ code: '23514', message: 'MEDIA_NOT_READY' }, 'MEDIA_NOT_READY'],
+    [{ code: 'P0001', message: 'PAGE_HAS_CHILDREN' }, 'PAGE_HAS_CHILDREN'],
+    [{ code: 'P0001', message: 'SYSTEM_PAGE' }, 'SYSTEM_PAGE'],
+    [{ code: 'P0001', message: 'PARENT_IN_TRASH' }, 'PARENT_IN_TRASH'],
+    [{ code: 'P0002', message: 'NOT_FOUND' }, 'NOT_FOUND'],
+    [
+      {
+        code: '23505',
+        message: 'duplicate key value violates unique constraint "pages_path_live_idx"',
+      },
+      'SLUG_TAKEN',
+    ],
+    [
+      { code: '23505', message: 'duplicate key value violates unique constraint "roles_key_key"' },
+      'VALIDATION',
+    ],
     [new Error('connect ECONNREFUSED 10.0.0.5:5432 password=secret'), 'INTERNAL'],
   ] as const)('%o → %s', (input, code) => {
     const e = toActionError(input);
     expect(e.code).toBe(code);
     expect(e.message).toBe(MESSAGES[code]);
-    expect(e.message).not.toMatch(/row-level|ECONNREFUSED|password|PGRST|SQLSTATE/);
+    expect(e.message).not.toMatch(/row-level|ECONNREFUSED|password|PGRST|SQLSTATE|duplicate key/);
   });
 });

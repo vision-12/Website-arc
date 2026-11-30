@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { ForbiddenError } from '@/lib/auth/errors';
 
 const requirePermission = vi.fn();
+const requireAnyPermission = vi.fn();
 const requireUser = vi.fn();
-vi.mock('@/lib/auth/access', () => ({ requirePermission, requireUser }));
+vi.mock('@/lib/auth/access', () => ({ requirePermission, requireAnyPermission, requireUser }));
 
 const { defineAction, defineUserAction } = await import('../define');
 
@@ -12,6 +13,7 @@ const access = { userId: '00000000-0000-0000-0000-000000000001' };
 
 beforeEach(() => {
   requirePermission.mockReset();
+  requireAnyPermission.mockReset();
   requireUser.mockReset();
 });
 
@@ -44,6 +46,18 @@ describe('defineAction (MP §4.2 pipeline)', () => {
       ok: true,
       data: { saved: 'Sports day' },
     });
+  });
+
+  it('accepts any one of several permissions (publish or approve)', async () => {
+    requireAnyPermission.mockResolvedValueOnce(access);
+    const publish = defineAction({
+      input: z.object({}),
+      permission: ['pages.publish', 'pages.approve'],
+      handler: () => Promise.resolve('done'),
+    });
+    expect(await publish({})).toEqual({ ok: true, data: 'done' });
+    expect(requireAnyPermission).toHaveBeenCalledWith(['pages.publish', 'pages.approve']);
+    expect(requirePermission).not.toHaveBeenCalled();
   });
 
   it('maps database errors thrown by the handler', async () => {
