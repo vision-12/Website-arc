@@ -7,9 +7,10 @@ import { defineAction } from '@/lib/actions/define';
 import { logActivity } from '@/lib/audit/log';
 import { CacheTags } from '@/lib/cache/tags';
 import { mintTicket } from '@/lib/security/ticket';
+import { publicObjectUrl } from '@/lib/storage/public-url';
 import { createClient, type TypedClient } from '@/lib/supabase/server';
 import { processImage } from './process';
-import { getMediaUsages, type MediaUsage } from './queries';
+import { getMediaUsages, listMedia, type MediaUsage } from './queries';
 import {
   cleanFilename,
   ConfirmReplaceInput,
@@ -17,6 +18,7 @@ import {
   EXTENSION,
   isImageMime,
   MAX_UPLOAD_BYTES,
+  MediaListQuery,
   RequestReplaceInput,
   RequestUploadInput,
   UpdateMediaInput,
@@ -165,12 +167,13 @@ export const confirmMediaUpload = defineAction({
       entityId: assetId,
       summary: `Uploaded “${asset.original_filename ?? 'file'}”`,
     });
-    const { data: item } = await supabase
+    const { data: item, error: readError } = await supabase
       .from('media_assets')
       .select('id, kind, path, width, height, alt_text, version')
       .eq('id', assetId)
       .single();
-    return item;
+    if (readError) throw readError;
+    return { ...item, url: publicObjectUrl(BUCKET, item.path) };
   },
 });
 
@@ -285,8 +288,15 @@ export const confirmMediaReplace = defineAction({
       summary: `Replaced the file for “${asset.original_filename ?? 'file'}”`,
     });
     await refreshOwners(supabase, id);
-    return { version: result.version };
+    return { version: result.version, url: publicObjectUrl(BUCKET, result.path) };
   },
+});
+
+/** The library grid and the editor's picker load pages of results through this (read-only). */
+export const searchMedia = defineAction({
+  input: MediaListQuery,
+  permission: 'media.view',
+  handler: (query) => listMedia(query),
 });
 
 export const listMediaUsages = defineAction({
