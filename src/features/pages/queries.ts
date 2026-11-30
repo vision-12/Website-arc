@@ -192,3 +192,51 @@ export async function getPageForEditor(id: string, access: Access): Promise<Page
     },
   };
 }
+
+export interface PagePreviewData {
+  id: string;
+  title: string;
+  path: string;
+  status: ContentStatus;
+  layout: PageFields['layout'];
+  body: PageFields['body'];
+  coverMediaId: string | null;
+  withChanges: boolean;
+}
+
+/**
+ * What the page will look like: the saved row with the working copy applied (spec §4.1 Preview).
+ * Signed-in staff with pages.view only (RLS); approvers see editors' working copies too.
+ */
+export async function getPageForPreview(id: string): Promise<PagePreviewData | null> {
+  const supabase = await createClient();
+  const [{ data: row }, { data: draft }] = await Promise.all([
+    supabase
+      .from('pages')
+      .select(
+        'id, title, slug, body, excerpt, layout, show_in_nav, seo, cover_media_id, path, status',
+      )
+      .eq('id', id)
+      .is('deleted_at', null)
+      .maybeSingle(),
+    supabase
+      .from('content_drafts')
+      .select('data')
+      .eq('entity_type', 'pages')
+      .eq('entity_id', id)
+      .maybeSingle(),
+  ]);
+  if (!row) return null;
+  const changes = draft ? PageFields.partial().safeParse(draft.data) : null;
+  const merged = { ...row, ...(changes?.success ? changes.data : {}) };
+  return {
+    id: row.id,
+    title: merged.title ?? row.title,
+    path: row.path,
+    status: row.status,
+    layout: merged.layout ?? row.layout,
+    body: PageFields.shape.body.safeParse(merged.body).data ?? { type: 'doc', content: [] },
+    coverMediaId: merged.cover_media_id ?? null,
+    withChanges: !!changes?.success,
+  };
+}

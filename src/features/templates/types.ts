@@ -18,6 +18,8 @@ export interface ImageRef {
   alt: string;
   /** Tiny blurred preview (data URL) shown while the image loads. */
   lqip?: string;
+  /** From the media library; shown under photos in page text. */
+  caption?: string;
 }
 
 export interface ResolvedLink {

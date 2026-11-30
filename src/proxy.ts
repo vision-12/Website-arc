@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { findRedirect } from '@/lib/redirects/lookup';
 import { buildCsp, createNonce } from '@/lib/security/csp';
 import { refreshSession } from '@/lib/supabase/proxy';
 
@@ -7,9 +8,21 @@ export const NONCE_HEADER = 'x-nonce';
 const isAdminPath = (pathname: string) => pathname === '/admin' || pathname.startsWith('/admin/');
 /** Template previews (spec §6.4): signed-in only, private, framed by this site only. */
 const isTemplatePreview = (pathname: string) => pathname.startsWith('/preview/template/');
+/** Page previews (Phase 4): signed-in only, private, never framed. */
+const isPagePreview = (pathname: string) => pathname.startsWith('/preview/page/');
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // Old addresses of renamed or moved content (MP §4.2): permanent redirect before anything else.
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const target = await findRedirect(pathname, {
+      supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      apiKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    });
+    if (target)
+      return NextResponse.redirect(new URL(target.to + search, request.url), target.status);
+  }
 
   const nonce = createNonce();
   const csp = buildCsp({
@@ -30,7 +43,8 @@ export async function proxy(request: NextRequest) {
   );
 
   let result: NextResponse = response;
-  if ((isAdminPath(pathname) || isTemplatePreview(pathname)) && !claims) {
+  const isPreview = isTemplatePreview(pathname) || isPagePreview(pathname);
+  if ((isAdminPath(pathname) || isPreview) && !claims) {
     // Not signed in: send to the login page, remembering where they were going.
     const login = new URL('/login', request.url);
     login.searchParams.set('next', pathname + search);
@@ -41,7 +55,7 @@ export async function proxy(request: NextRequest) {
   result.headers.set('Content-Security-Policy', csp);
   if (
     isAdminPath(pathname) ||
-    isTemplatePreview(pathname) ||
+    isPreview ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/auth/')
   ) {
