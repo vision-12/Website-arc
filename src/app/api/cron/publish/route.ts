@@ -5,7 +5,7 @@ import { hasCronSecret } from '@/lib/security/cron-auth';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
- * Scheduled publishing (MP §5, spec §4.8): a Vercel Schedule calls this every 5 minutes with
+ * Scheduled publishing (MP §5, spec §4.8): a Vercel Schedule calls this every 15 minutes with
  * `Authorization: Bearer CRON_SECRET` (plan P4-I). Due items go live in one database call, which
  * also audits them; their cache tags expire immediately, so the next visitor sees them.
  */

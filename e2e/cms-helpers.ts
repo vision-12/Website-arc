@@ -41,7 +41,7 @@ export async function seedPage(opts: {
   return data;
 }
 
-/** What Vercel Schedules does every 5 minutes (plan P4-I). */
+/** What Vercel Schedules does every 15 minutes (plan P4-I). */
 export async function runPublishCron(request: APIRequestContext) {
   const res = await request.get('/api/cron/publish', {
     headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },

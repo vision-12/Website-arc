@@ -6,7 +6,7 @@ The open questions in spec §9 were not individually answered. Each one therefor
 
 | Q | Provisional decision | Must be confirmed before |
 |---|---|---|
-| Q1 plan tiers | Vercel Pro + Supabase Pro; Turnstile fallback kept ready | Phase 14 |
+| Q1 plan tiers | Vercel Pro + Supabase Pro; Turnstile fallback kept ready. **30 Nov 2026:** the account is on Vercel **Hobby** for now, so scheduled publishing runs every 15 minutes (Hobby's minimum, with up to 15 minutes' jitter): a scheduled page goes live up to about 30 minutes late. On Pro it can go back to `*/5` | Phase 14 |
 | Q2 account ownership | Altrastate-managed orgs; school = billing contact | Phase 15 |
 | Q3 medical section | Off; cannot be enabled until a DPPA s.9 review is recorded | Phase 12 |
 | Q4 approval workflow | **Confirmed 25 Nov 2026 (Phase 4 plan, P4-A):** off by default. When a school turns it on, `approve` is required to publish, schedule, hide, archive or change a live item; `publish` alone is not enough. Review-request emails come with the email dispatcher (Phase 11); a dashboard tile covers it until then | Confirmed |
