@@ -1,6 +1,6 @@
 # Phase 4 — CMS core (plan)
 
-**Status:** **Approved** (30 Nov 2026) with "Go" on P4-A … P4-H.
+**Status:** **Built**, in review (30 Nov 2026). Approved with "Go" on P4-A … P4-H. Outcome, Definition of Done evidence and changes against this plan: §9.
 **Inputs:**
 - MP §5 (shared content lifecycle), §5.9 (Pages & CMS), §5.10 (Admin dashboard), §11 (admin UX) and §12 (Phase 4 prompt)
 - Spec D2–D4, D12, §1.1, §1.3, §1.4, §2.3, §3.1, §3.4, §4.0–4.2, §4.8 (`/api/cron/publish`, `/api/draft`), §5.1 (CMS page route), §5.4 (`/admin/overview`, `/admin/pages`, `/admin/media`, `/admin/trash`)
@@ -98,3 +98,40 @@ Reported item by item in §9 when built, with output in `docs/plan/evidence/phas
 ## 8. Out of scope
 
 Homepage section editor and Appearance screen (Phase 5) · news/events/other module UIs (6–11) · approval emails ("review requested", "sent back") — the actions enqueue them, but sending is Phase 12e/14 · the Settings screen that toggles `contentApproval` and the retention cron (Phase 13) · per-school Schedules provisioning (Phase 15).
+
+## 9. Outcome (30 Nov 2026)
+
+### Definition of Done (MP §12), item by item
+
+Evidence is in `docs/plan/evidence/phase-04/verification.txt`. This session had no Docker, so the database work was checked first with `scripts/db-local` (PostgreSQL 16 plus a stand-in for Supabase's auth, storage and vault). That covered pgTAP, plpgsql_check, the advisors and type generation. CI's real Supabase stack then ran everything on the pull request.
+
+| Item | Result | Evidence |
+|---|---|---|
+| Migrations applied cleanly to a fresh DB | ✅ one migration, `20261130000100_cms_core.sql`; migrations and seed apply on a fresh database | `verification.txt`; CI `supabase start` |
+| RLS + pgTAP | ✅ `33_cms_core.sql`: 57 assertions, written first and shown failing. Full suite: 21 files, 189 assertions. Five deliberate mutations each turned a test red | `verification.txt` |
+| Zod schemas shared client/server | ✅ `PageFields`, `PageSeo`, the media upload schemas and `TiptapDoc` validate in the browser before a request and again in the action. Rich text is also checked against the editor schema (`normalizeDoc`) | unit tests |
+| Every action calls `requirePermission` | ✅ all pages, media and trash actions go through `defineAction`. Publishing accepts `.publish` or `.approve`, and the trigger enforces the exact rule. `check:actions` passes | `npm run check:actions` |
+| Unit + integration tests | ✅ unit: 42 files, 269 tests, 93% statements. Integration (`content-lifecycle.int.test.ts`) covers the lifecycle as a signed-in editor, conflicts, alt-text refusal, the media ticket and the cron route | `verification.txt`; CI |
+| Playwright E2E incl. axe | `e2e/cms.spec.ts`: create → autosave → publish → public; schedule → cron; two-editor conflict; Trash/restore; rename → 308; preview banner + noindex; keyboard reorder; read-only staff; uploads (described photo, refused program); overview; not-found. Sidebar expectations updated for Trash | CI |
+| Typecheck, lint, build | ✅ every page route ◐; `/api/cron/publish` is ƒ | `verification.txt` |
+| Audit entries | ✅ every mutation writes an entry: `pages.create/update/publish/unpublish/submit_review/send_back/trash/restore/purge/move/duplicate/discard_changes`, `media.upload/update/replace/trash/restore/purge`. Scheduled publishing is logged as `source = 'cron'` (pgTAP) | pgTAP, integration |
+| Admin guide | ✅ `pages.md`, `media-library.md`, `trash.md` | `docs/admin-guide/` |
+| `progress.md` updated; no TODOs without an issue link | ✅ | |
+| Plan decisions | P4-A, P4-B → ADR-004; P4-C → PDF only; working copies and concurrency → ADR-005 | `00-decisions.md` |
+
+### Changes against this plan
+
+- **A Phase 2 bug fixed.** The trigger that moves sub-pages with their parent was declared `after update of path`. That only fires when `path` is in the UPDATE's SET list, and `path` is set by a BEFORE trigger, so sub-pages kept their old addresses whenever a parent was renamed or moved. It now fires on the actual change. pgTAP covers it.
+- **One generic RPC instead of `save_page`.** `save_content(table, …)` plus a content registry (`private.content_entities`) serves every later module, as ADR-005 explains. `publish_due` returns JSON rather than a table: plpgsql_check can't verify table results from dynamic SQL, and CI fails on its warnings.
+- **Approving changes to live pages (ADR-004).** The spec's `in_review` status would take a live page off the website while it waits, so a live page's changes are stamped for review in the working copy instead (`content_drafts.submitted_at`).
+- **Media confirmation is ticket-gated.** A new upload starts "unchecked" whatever the client sends. Only `confirm_media_asset`, called with a server-minted ticket (spec D5), can record the checks. Staff with upload rights therefore can't skip EXIF stripping by calling the database directly.
+- **SVG is refused** in the media library, because it can carry script. Logos are uploaded as PNG. Phase 5 can revisit this with a sanitiser if schools need vector logos.
+- **No `browser-image-compression`.** Its web worker loads from a CDN, which the CSP blocks. Resizing uses the browser's own `createImageBitmap` and canvas. HEIC uses `heic-to/csp`, a build with no WebAssembly or eval, loaded only when a HEIC file is picked.
+- **Preview** is a signed-in route, `/preview/page/[id]`, not Next draft mode. No bypass cookie touches public URLs, and private data never meets public cache paths.
+- **Not found.** The CMS route reads its parameters outside `<Suspense>`. The first visit to an unknown address gets the not-found page with `noindex` (status 200, because the App Shell has already streamed). The cached entry Next stores then answers with a real 404.
+- **Redirects** are answered by the proxy from a per-instance copy of the table (60 s, stale-while-revalidate, `REDIRECT_CACHE_SECONDS`). A database lookup on every public request would cost visitors on slow connections.
+- **Scheduler:** `vercel.json` `schedules` with a path target (GET + `CRON_SECRET`), as planned (P4-G). Vercel's guidance prefers a private function target. Switching once a deployment can verify `experimentalTriggers` for Next.js routes is a one-line follow-up (Phase 14/15).
+- **Tiptap's injected styles are off** (`injectCSS: false`, which the nonce CSP would block). ProseMirror's base rules ship in the editor stylesheet.
+- **Not built yet:** embeds in rich text (YouTube/Vimeo/Maps), which arrive with video in Phase 9; "review requested" and "sent back" emails (Phase 12e); the Settings switch for `contentApproval` (Phase 13). The send-back note is kept in the audit entry until then.
+- **Known consideration for Phase 14:** each distinct unknown address creates one cached not-found entry. The WAF and rate limits (Phase 14) should cap request floods to random URLs.
+

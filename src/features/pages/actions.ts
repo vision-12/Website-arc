@@ -128,8 +128,8 @@ export const movePage = defineAction({
     const { data, error } = await supabase.rpc('move_page', {
       p_id: id,
       p_version: version,
-      p_parent_id: parentId,
       p_position: position,
+      ...(parentId ? { p_parent_id: parentId } : {}),
     });
     if (error) throw error;
     const result = z

@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
+import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Eye, ImagePlus, Trash2, X } from 'lucide-react';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
@@ -311,8 +312,17 @@ export function PageEditor({ data, timezone }: { data: PageEditorData; timezone:
     });
 
   const preview = async () => {
+    // Open the tab inside the click (popup blockers allow that), then load it once the latest
+    // changes are in the working copy the preview shows.
+    const tab = window.open('about:blank', '_blank');
     await autosave.flush();
-    window.open(`/preview/page/${meta.id}`, '_blank', 'noopener');
+    const url = `/preview/page/${meta.id}` as Route;
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = url;
+    } else {
+      router.push(url);
+    }
   };
 
   const dirty = !same(form, saved);

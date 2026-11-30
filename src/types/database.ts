@@ -1688,18 +1688,18 @@ export type Database = {
         Returns: number;
       };
       move_page: {
-        Args: { p_id: string; p_parent_id: string | null; p_position: number; p_version: number };
+        Args: { p_id: string; p_parent_id?: string; p_position: number; p_version: number };
         Returns: Json;
       };
       my_access: { Args: Record<PropertyKey, never>; Returns: Json };
       profile_names: {
         Args: { p_ids: string[] };
-        Returns: { full_name: string; id: string }[];
+        Returns: {
+          full_name: string;
+          id: string;
+        }[];
       };
-      publish_due: {
-        Args: Record<PropertyKey, never>;
-        Returns: { entity_id: string; entity_table: string; path: string | null }[];
-      };
+      publish_due: { Args: Record<PropertyKey, never>; Returns: Json };
       rate_limit_check_auth: { Args: { p_payload: string; p_ticket: Json }; Returns: boolean };
       record_login: { Args: Record<PropertyKey, never>; Returns: undefined };
       request_review: {

@@ -114,15 +114,15 @@ select throws_ok($$select public.save_content('pages', 'b4000000-0000-4000-8000-
   'P0001', 'PAGE_HAS_CHILDREN', 'a page with sub-pages cannot go to Trash');
 select throws_ok($$select public.save_content('pages', 'b4000000-0000-4000-8000-000000000030', 1, null, 'trash')$$,
   'P0001', 'SYSTEM_PAGE', 'system pages cannot go to Trash');
-select throws_ok($$select public.move_page('b4000000-0000-4000-8000-000000000030', 1, 'b4000000-0000-4000-8000-000000000020', 0)$$,
+select throws_ok($$select public.move_page('b4000000-0000-4000-8000-000000000030', 1, 0, 'b4000000-0000-4000-8000-000000000020')$$,
   'P0001', 'SYSTEM_PAGE', 'system pages cannot be moved');
-select throws_ok($$select public.move_page('b4000000-0000-4000-8000-000000000010', 1, 'b4000000-0000-4000-8000-000000000011', 0)$$,
+select throws_ok($$select public.move_page('b4000000-0000-4000-8000-000000000010', 1, 0, 'b4000000-0000-4000-8000-000000000011')$$,
   '22023', 'VALIDATION', 'a page cannot move under its own sub-page');
-select throws_ok($$select public.move_page('b4000000-0000-4000-8000-000000000010', 1, 'b4000000-0000-4000-8000-000000000020', 0)$$,
+select throws_ok($$select public.move_page('b4000000-0000-4000-8000-000000000010', 1, 0, 'b4000000-0000-4000-8000-000000000020')$$,
   '22023', 'VALIDATION', 'moves cannot nest pages more than three levels deep');
-select throws_ok($$select public.move_page('b4000000-0000-4000-8000-000000000011', 7, null, 0)$$,
+select throws_ok($$select public.move_page('b4000000-0000-4000-8000-000000000011', 7, 0)$$,
   '40001', 'CONFLICT', 'a move based on an old version is refused');
-select lives_ok($$select public.move_page('b4000000-0000-4000-8000-000000000011', 1, 'b4000000-0000-4000-8000-000000000020', 0)$$,
+select lives_ok($$select public.move_page('b4000000-0000-4000-8000-000000000011', 1, 0, 'b4000000-0000-4000-8000-000000000020')$$,
   'a published sub-page moves to another parent');
 select tests.as_system();
 select is((select path from public.pages where id = 'b4000000-0000-4000-8000-000000000012'), '/other-root/child/grandchild',
@@ -168,13 +168,14 @@ insert into public.pages (id, title, slug, status, publish_at) values
   ('b4000000-0000-4000-8000-000000000050', 'Due', 'due-page', 'scheduled', now() - interval '1 minute'),
   ('b4000000-0000-4000-8000-000000000051', 'Later', 'later-page', 'scheduled', now() + interval '1 day');
 select tests.authenticate_as((select sa from u), 'aal2');
-select throws_ok($$select * from public.publish_due()$$, '42501', null, 'staff cannot run the publishing job');
+select throws_ok($$select public.publish_due()$$, '42501', null, 'staff cannot run the publishing job');
 select tests.as_system();
 select tests.as_anon();
-select throws_ok($$select * from public.publish_due()$$, '42501', null, 'visitors cannot run the publishing job');
+select throws_ok($$select public.publish_due()$$, '42501', null, 'visitors cannot run the publishing job');
 select tests.as_system();
 set local role service_role;
-select is(array(select path from public.publish_due()), array['/due-page'], 'the job publishes what is due and returns its address');
+select is((select jsonb_path_query_array(public.publish_due(), '$[*].path')), '["/due-page"]'::jsonb,
+  'the job publishes what is due and returns its address');
 reset role;
 select is((select status::text from public.pages where id = 'b4000000-0000-4000-8000-000000000051'), 'scheduled', 'future items stay scheduled');
 select is((select count(*)::int from public.activity_logs where source = 'cron' and action = 'pages.publish'

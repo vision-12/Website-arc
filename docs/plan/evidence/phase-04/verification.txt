@@ -1,0 +1,132 @@
+# Phase 4 verification (30 Nov 2026)
+
+Run in a cloud session without Docker. Database checks used scripts/db-local (plain PostgreSQL 16 +
+a stand-in for Supabase auth/storage/vault); CI's real Supabase stack is the authority and its
+results (pgTAP, integration, E2E) are recorded in phase-04.md §9 once the PR's run completes.
+
+## pgTAP: red before the migration (33_cms_core.sql written first)
+000_setup_helpers.sql .. ok
+psql:33_cms_core.sql:19: ERROR:  column "confirmed_at" of relation "media_assets" does not exist
+LINE 1: ...s (id, kind, bucket, path, mime_type, size_bytes, confirmed_...
+                                                             ^
+33_cms_core.sql ........ 
+Dubious, test returned 3 (wstat 768, 0x300)
+Failed 57/57 subtests 
+
+Test Summary Report
+-------------------
+33_cms_core.sql      (Wstat: 768 (exited 3) Tests: 0 Failed: 0)
+  Non-zero exit status: 3
+  Parse errors: Bad plan.  You planned 57 tests but ran 0.
+Files=2, Tests=1,  0 wallclock secs ( 0.02 usr  0.00 sys +  0.04 cusr  0.00 csys =  0.06 CPU)
+Result: FAIL
+
+## pgTAP: green, full suite after the migration
+00_rls_enabled.sql .......... ok
+01_policy_uid_initplan.sql .. ok
+02_definer_search_path.sql .. ok
+03_policy_text.sql .......... ok
+10_anon_reads.sql ........... ok
+11_anon_writes.sql .......... ok
+20_role_isolation.sql ....... ok
+21_deactivated.sql .......... ok
+22_escalation.sql ........... ok
+23_mfa.sql .................. ok
+24_support_access.sql ....... ok
+25_session_rpcs.sql ......... ok
+30_lifecycle.sql ............ ok
+31_append_only.sql .......... ok
+32_audit_trail.sql .......... ok
+33_cms_core.sql ............. ok
+40_submit_application.sql ... 
+# Failed (TODO) test 1: "submit_application rejects a client-supplied status"
+# Failed (TODO) test 2: "submit_application rejects a client-supplied reference"
+ok
+41_reference.sql ............ ok
+44_storage_staff.sql ........ ok
+45_auth_admin_jobs.sql ...... ok
+All tests successful.
+Files=21, Tests=189,  2 wallclock secs ( 0.07 usr  0.03 sys +  0.42 cusr  0.12 csys =  0.64 CPU)
+Result: PASS
+
+## Mutation check: each protection broken on purpose, then restored
+| Mutation | Tests that failed |
+|---|---|
+| new uploads start 'checked' (guard no longer clears confirmed_at) | 46, 54 |
+| confirm_media_asset without the server ticket check | 49, 53 |
+| publish_due executable by staff | 41, 43 |
+| media usage trigger ignores unchecked/trashed media | 11 |
+| save_content without the version check | 5 |
+
+## plpgsql_check (as CI: supabase db lint --level warning), findings outside pgTAP's own functions
+none
+
+## Supabase advisors (security + performance)
+No issues found
+{"results":[],"message":"db advisors","target":{"kind":"db-url","host":"127.0.0.1","port":55433}}
+
+## Generated types
+scripts/db-local/check.sh --types reproduces src/types/database.ts byte for byte (diff empty).
+
+## Unit tests with coverage (npx vitest run --coverage)
+ Test Files  42 passed (42)
+      Tests  269 passed (269)
+All files          |   93.19 |       87 |   96.55 |   94.77 |                   
+
+## Build (npm run build): every page route partially prerendered (◐), none fully static
+ ✓ authInterrupts
+├ ◐ /_not-found 1h 1d
+│ ├ ◐ /[...path] 1h 1d
+│ └ ◐ /cms-page 1h 1d
+├ ◐ /accept-invite 1h 1d
+├ ◐ /admin 1h 1d
+├ ◐ /admin/academics 1h 1d
+├ ◐ /admin/account 1h 1d
+├ ◐ /admin/activity 1h 1d
+├ ◐ /admin/admissions 1h 1d
+├ ◐ /admin/appearance 1h 1d
+├ ◐ /admin/enquiries 1h 1d
+├ ◐ /admin/events 1h 1d
+├ ◐ /admin/gallery 1h 1d
+├ ◐ /admin/media 1h 1d
+├ ◐ /admin/news 1h 1d
+├ ◐ /admin/overview 1h 1d
+├ ◐ /admin/pages 1h 1d
+│ └ ◐ /admin/pages/[id] 1h 1d
+├ ◐ /admin/resources 1h 1d
+├ ◐ /admin/settings 1h 1d
+├ ◐ /admin/staff 1h 1d
+├ ◐ /admin/trash 1h 1d
+├ ◐ /admin/users 1h 1d
+├ ƒ /api/cron/publish
+├ ƒ /api/webhooks/internal/auth-admin
+├ ƒ /auth/confirm
+├ ƒ /auth/signout
+├ ◐ /forgot-password 1h 1d
+├ ◐ /login 1h 1d
+├ ◐ /mfa 1h 1d
+├ ◐ /mfa/setup 1h 1d
+│ ├ ◐ /preview/demo/[key] 1h 1d
+│ ├ ◐ /preview/demo/institutional-classic 1h 1d
+│ ├ ◐ /preview/demo/modern-academic 1h 1d
+│ └ ◐ [+2 more paths]
+│ ├ ◐ /preview/demo/[key]/page/[layout] 1h 1d
+│ ├ ◐ /preview/demo/institutional-classic/page/[layout] 1h 1d
+│ ├ ◐ /preview/demo/institutional-classic/page/default 1h 1d
+│ └ ◐ [+14 more paths]
+│ ├ ◐ /preview/page/[id] 1h 1d
+│ └ ◐ /preview/page/00000000-0000-4000-8000-000000000000 1h 1d
+│ ├ ◐ /preview/template/[key] 1h 1d
+│ ├ ◐ /preview/template/institutional-classic 1h 1d
+│ ├ ◐ /preview/template/modern-academic 1h 1d
+│ └ ◐ [+2 more paths]
+├ ◐ /reset-password 1h 1d
+├ ○ /robots.txt 1h 1d
+└ ƒ /theme.css
+○ (Static) prerendered as static content
+◐ (Partial Prerender) prerendered as static HTML with dynamic server-streamed content
+
+## Production server probe (next start, database unreachable)
+/no-such-page: first request 200 with the not-found page and <meta name="robots" content="noindex">; next request HTTP 404 (ISR entry)
+/admin/pages and /preview/page/<id> signed out: 307 to /login?next=…
+/api/cron/publish without the secret: 401

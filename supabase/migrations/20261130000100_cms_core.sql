@@ -422,7 +422,7 @@ create or replace function public.save_content(
 returns jsonb language plpgsql set search_path = '' as $$
 declare
   v_entity jsonb := private.content_entity(p_table);
-  v_keys text[] := '{}';
+  v_keys text[] := '{}'::text[];
   v_old jsonb;
   v_new jsonb;
   v_status text;
@@ -443,7 +443,7 @@ begin
     if jsonb_typeof(p_patch) <> 'object' then
       raise exception 'VALIDATION' using errcode = '22023', detail = 'patch must be an object';
     end if;
-    select coalesce(array_agg(key), '{}') into v_keys from jsonb_object_keys(p_patch) key;
+    select coalesce(array_agg(key), '{}'::text[]) into v_keys from jsonb_object_keys(p_patch) key;
     if exists (select 1 from unnest(v_keys) key
                where key <> all (array(select jsonb_array_elements_text(v_entity -> 'editable')))) then
       raise exception 'VALIDATION' using errcode = '22023', detail = 'field is not editable';
@@ -536,8 +536,8 @@ revoke all on function public.request_review(text, uuid, boolean) from public, a
 grant execute on function public.request_review(text, uuid, boolean) to authenticated;
 
 -- ── Page tree ─────────────────────────────────────────────────────────────────────────────────────
--- Moves a page under a new parent (null = top level) at a 0-based position among its new siblings.
-create or replace function public.move_page(p_id uuid, p_version integer, p_parent_id uuid, p_position integer)
+-- Moves a page under a new parent (omitted/null = top level) at a 0-based position among its new siblings.
+create or replace function public.move_page(p_id uuid, p_version integer, p_position integer, p_parent_id uuid default null)
 returns jsonb language plpgsql set search_path = '' as $$
 declare
   v_old public.pages;
@@ -566,17 +566,20 @@ begin
 
   return jsonb_build_object('id', v_new.id, 'version', v_new.version, 'path', v_new.path, 'oldPath', v_old.path);
 end $$;
-revoke all on function public.move_page(uuid, integer, uuid, integer) from public, anon;
-grant execute on function public.move_page(uuid, integer, uuid, integer) to authenticated;
+revoke all on function public.move_page(uuid, integer, integer, uuid) from public, anon;
+grant execute on function public.move_page(uuid, integer, integer, uuid) to authenticated;
 
--- ── Scheduled publishing (cron, spec §4.8) ────────────────────────────────────────────────────────
+-- ── Scheduled publishing (cron, spec §4.8) ───────────────────────────────────────────────────────
+-- Returns [{table, id, path}] for what went live, so the route can refresh exactly those pages.
 create or replace function public.publish_due()
-returns table (entity_table text, entity_id uuid, path text)
-language plpgsql security definer set search_path = '' as $$
-declare e record;
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  e record;
+  v_part jsonb;
+  v_all jsonb := '[]'::jsonb;
 begin
   for e in select table_name, module from private.content_entities order by table_name loop
-    return query execute format(
+    execute format(
       $q$with due as (
            update public.%1$I t set status = 'published'
             where t.status = 'scheduled' and t.publish_at <= now() and t.deleted_at is null
@@ -585,9 +588,13 @@ begin
            insert into public.activity_logs (source, action, entity_type, entity_id, summary)
            select 'cron', %2$L, %1$L, d.id::text, 'Published on schedule' from due d
          )
-         select %1$L::text, d.id, d.path from due d$q$,
-      e.table_name, e.module || '.publish');
+         select coalesce(jsonb_agg(jsonb_build_object('table', %1$L, 'id', d.id, 'path', d.path)), '[]'::jsonb)
+           from due d$q$,
+      e.table_name, e.module || '.publish')
+    into v_part;
+    v_all := v_all || v_part;
   end loop;
+  return v_all;
 end $$;
 revoke all on function public.publish_due() from public, anon, authenticated;
 grant execute on function public.publish_due() to service_role;

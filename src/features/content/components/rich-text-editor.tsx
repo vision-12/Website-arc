@@ -87,6 +87,9 @@ export function RichTextEditor({
     content: value as JSONContent,
     editable: !readOnly,
     immediatelyRender: false,
+    // Tiptap would inject a <style> element, which the nonce CSP blocks; the base rules are in
+    // rich-text-editor.css instead (CLAUDE.md: no runtime-injected styles without a nonce).
+    injectCSS: false,
     editorProps: {
       attributes: {
         role: 'textbox',
@@ -219,7 +222,6 @@ function Toolbar({
     <div
       role="toolbar"
       aria-label="Text formatting"
-      aria-controls={labelId}
       className="sticky top-16 z-10 flex flex-wrap items-center gap-0.5 border-b bg-card p-1"
     >
       <label className="sr-only" htmlFor={`${labelId}-block`}>

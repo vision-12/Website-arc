@@ -11,20 +11,17 @@ export interface GridItem {
 }
 
 /**
- * Thumbnails of media items as a grid of buttons. Photos without a description are flagged
- * (MP §5.9: alt text is required before a photo can be used).
+ * Thumbnails of media items as a grid of buttons, each named by its visible file name (WCAG 2.5.3).
+ * Photos without a description are flagged (MP §5.9: required before a photo can be used).
  */
 export function MediaGrid({
   items,
   selectedId,
   onOpen,
-  labelFor = (item) =>
-    item.kind === 'image' ? `Photo: ${item.alt || item.filename}` : `PDF: ${item.filename}`,
 }: {
   items: readonly GridItem[];
   selectedId?: string | null;
   onOpen: (item: GridItem) => void;
-  labelFor?: (item: GridItem) => string;
 }) {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
@@ -36,7 +33,6 @@ export function MediaGrid({
               type="button"
               onClick={() => onOpen(item)}
               aria-pressed={selectedId === undefined ? undefined : selectedId === item.id}
-              aria-label={`${labelFor(item)}${missingAlt ? ' (needs a description)' : ''}`}
               className={cn(
                 'group relative flex w-full flex-col overflow-hidden rounded-lg border bg-card text-left transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring',
                 selectedId === item.id && 'ring-2 ring-ring',

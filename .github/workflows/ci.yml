@@ -91,6 +91,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
+        env:
+          # The proxy's redirect table refreshes every second, so slug-change redirects are testable.
+          REDIRECT_CACHE_SECONDS: '1'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

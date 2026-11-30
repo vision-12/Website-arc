@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getSiteSettings } from '@/features/cms/settings/queries';
@@ -55,16 +54,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-/** Website pages built in the CMS (spec §5.1), at their tree path, in the school's template. */
-export default function CmsPage({ params }: { params: Params }) {
-  return (
-    <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
-      <CmsPageContent params={params} />
-    </Suspense>
-  );
-}
-
-async function CmsPageContent({ params }: { params: Params }) {
+/**
+ * Website pages built in the CMS (spec §5.1), at their tree path, in the school's template.
+ * Params are read outside <Suspense> on purpose: an unknown address is decided before anything is
+ * streamed, so it gets a real 404 status (not a soft 404), and each page's first render becomes
+ * its cached (ISR) copy. Everything read here is cached by tag.
+ */
+export default async function CmsPage({ params }: { params: Params }) {
   const path = toPath((await params).path);
   const page = path ? await getPublishedPage(path) : null;
   if (!page) notFound();
