@@ -45,7 +45,8 @@ export const kindOf = (mime: UploadType): 'image' | 'document' =>
 export const MESSAGES = {
   wrongType:
     'This type of file can’t be used. Choose a JPG, PNG, WebP or GIF photo, or a PDF document.',
-  svg: 'SVG files can’t be used yet. Please choose a JPG, PNG or WebP picture instead.',
+  svg: 'SVG files can be used only for the school logo and icon. Please choose a JPG, PNG or WebP picture instead.',
+  svgDraw: 'This SVG file could not be read. Try exporting the logo again, or use a PNG.',
   heic: 'This iPhone photo (HEIC) couldn’t be converted. On the iPhone, choose Settings › Camera › Formats › Most Compatible, or send yourself the photo as a JPG.',
   unreadable:
     'This photo couldn’t be read. It may be damaged. Save it again or choose another photo.',

@@ -38,9 +38,46 @@ async function needsShrinking(file: File): Promise<boolean> {
   }
 }
 
-/** iPhone HEIC → JPEG; large photos → 2,560 px long edge. Libraries load only when needed. */
-export async function prepareFile(file: File): Promise<File> {
+/** Logos are drawn at up to this size, twice the largest place they are shown (ADR-019). */
+export const LOGO_RASTER_PX = 1024;
+
+export const isSvg = (file: File) =>
+  file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
+
+/**
+ * Draws an SVG logo into a PNG (P5-C, ADR-019). An <img> never runs an SVG's scripts, and only the
+ * PNG is uploaded, so no SVG is ever stored or served. Keeps the drawing's proportions.
+ */
+export async function rasterizeSvg(file: File, max = LOGO_RASTER_PX): Promise<File> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    await img.decode();
+    const w = img.naturalWidth || max;
+    const h = img.naturalHeight || max;
+    const scale = max / Math.max(w, h);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new UploadError(MESSAGES.svgDraw);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
+    if (!blob) throw new UploadError(MESSAGES.svgDraw);
+    return new File([blob], file.name.replace(/\.svg$/i, '') + '.png', { type: 'image/png' });
+  } catch (e) {
+    throw e instanceof UploadError ? e : new UploadError(MESSAGES.svgDraw);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** iPhone HEIC → JPEG; large photos → 2,560 px long edge; SVG logos → PNG. Libraries load lazily. */
+export async function prepareFile(file: File, opts: { logo?: boolean } = {}): Promise<File> {
   let out = file;
+  if (opts.logo && isSvg(out)) out = await rasterizeSvg(out);
   if (isHeic(out)) {
     try {
       const { heicTo } = await import('heic-to/csp');
@@ -93,16 +130,24 @@ export function putFile(
 
 type OnStage = (stage: UploadStage, progress?: number) => void;
 
-async function prepared(original: File, onStage: OnStage): Promise<File & { type: UploadType }> {
+async function prepared(
+  original: File,
+  onStage: OnStage,
+  opts: { logo?: boolean } = {},
+): Promise<File & { type: UploadType }> {
   onStage('preparing');
-  const file = await prepareFile(original);
+  const file = await prepareFile(original, opts);
   const problem = uploadProblem(file);
   if (problem || !isUploadType(file.type)) throw new UploadError(problem ?? MESSAGES.wrongType);
   return file as File & { type: UploadType };
 }
 
-export async function uploadToLibrary(original: File, onStage: OnStage): Promise<MediaItem> {
-  const file = await prepared(original, onStage);
+export async function uploadToLibrary(
+  original: File,
+  onStage: OnStage,
+  opts: { logo?: boolean } = {},
+): Promise<MediaItem> {
+  const file = await prepared(original, onStage, opts);
   const req = await requestMediaUpload({ filename: file.name, mime: file.type, size: file.size });
   if (!req.ok) throw new UploadError(req.error.fieldErrors?.size?.[0] ?? req.error.message);
   onStage('uploading', 0);

@@ -31,6 +31,7 @@ export function MediaPicker({
   onSelect,
   canUpload,
   canDescribe,
+  logo = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,6 +39,8 @@ export function MediaPicker({
   onSelect: (item: MediaItem) => void;
   canUpload: boolean;
   canDescribe: boolean;
+  /** Logo or icon: SVG files are accepted and turned into PNG (P5-C). */
+  logo?: boolean;
 }) {
   const [items, setItems] = useState<MediaItem[] | null>(null);
   const [q, setQ] = useState('');
@@ -117,7 +120,7 @@ export function MediaPicker({
             {canUpload ? (
               <MediaUploader
                 compact
-                accept={kind === 'image' ? 'images' : 'documents'}
+                accept={kind === 'image' ? (logo ? 'logo' : 'images') : 'documents'}
                 onUploaded={(item) => {
                   setItems((list) => [item, ...(list ?? [])]);
                   choose(item);

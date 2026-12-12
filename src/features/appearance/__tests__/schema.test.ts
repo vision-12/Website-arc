@@ -3,7 +3,7 @@ import { contrastRatio, WHITE } from '@/lib/colour/contrast';
 import { SiteSettings } from '@/features/cms/settings/schema';
 import { FALLBACK_SETTINGS } from '@/features/cms/settings/fallback';
 import { contrastIssues } from '../contrast';
-import { PublishableAppearance, StrictHomepage } from '../schema';
+import { PublishableAppearance, StrictHomepage, type AppearanceDraft } from '../schema';
 import { mergeCopy } from '../working-copy';
 
 const doc = {
@@ -11,6 +11,9 @@ const doc = {
   content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hi' }] }],
 };
 const settings = SiteSettings.parse(FALLBACK_SETTINGS);
+/** Settings objects as plain JSON, the way a working copy stores them. */
+const json = (v: unknown): AppearanceDraft['theme'] =>
+  JSON.parse(JSON.stringify(v)) as AppearanceDraft['theme'];
 
 describe('contrastIssues (P5-E)', () => {
   it('accepts readable colours', () => {
@@ -82,7 +85,7 @@ describe('StrictHomepage', () => {
 describe('mergeCopy', () => {
   it('lays the working copy over the saved settings and keeps the school name', () => {
     const merged = mergeCopy(settings, {
-      theme: { ...settings.theme, template: 'heritage-prestige' },
+      theme: json({ ...settings.theme, template: 'heritage-prestige' }),
       identity: { logoMediaId: '6f1c0a52-3f3b-4d7a-9c55-0b8f0e7f2a11' },
     });
     expect(merged.theme.template).toBe('heritage-prestige');
@@ -93,7 +96,7 @@ describe('mergeCopy', () => {
   it('ignores an unfinished section instead of dropping the others', () => {
     const merged = mergeCopy(settings, {
       theme: { template: 'not-a-template' },
-      seo: { ...settings.seo, defaultDescription: 'Updated' },
+      seo: json({ ...settings.seo, defaultDescription: 'Updated' }),
     });
     expect(merged.theme).toEqual(settings.theme);
     expect(merged.seo.defaultDescription).toBe('Updated');

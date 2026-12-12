@@ -20,6 +20,8 @@ const ACCEPT = {
   images: 'image/jpeg,image/png,image/webp,image/gif,image/avif',
   documents: 'application/pdf',
   any: 'image/jpeg,image/png,image/webp,image/gif,image/avif,application/pdf',
+  // Logos may also be SVG: drawn into a PNG on this device before upload (P5-C).
+  logo: 'image/jpeg,image/png,image/webp,image/svg+xml,.svg',
 } as const;
 
 const STAGE_TEXT: Record<Exclude<UploadStage, 'error'>, string> = {
@@ -58,8 +60,11 @@ export function MediaUploader({
     for (let next = queue.current.shift(); next; next = queue.current.shift()) {
       const { key, file } = next;
       try {
-        const item = await uploadToLibrary(file, (stage, p) =>
-          update(key, { stage, ...(p !== undefined ? { progress: Math.round(p * 100) } : {}) }),
+        const item = await uploadToLibrary(
+          file,
+          (stage, p) =>
+            update(key, { stage, ...(p !== undefined ? { progress: Math.round(p * 100) } : {}) }),
+          { logo: accept === 'logo' },
         );
         update(key, { stage: 'done', progress: 100 });
         onUploaded(item);
@@ -68,7 +73,7 @@ export function MediaUploader({
       }
     }
     running.current = false;
-  }, [onUploaded]);
+  }, [onUploaded, accept]);
 
   const add = (files: Iterable<File>) => {
     const added: Row[] = [...files].map((file) => ({
