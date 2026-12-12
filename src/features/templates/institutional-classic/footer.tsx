@@ -2,7 +2,7 @@ import { t } from '@/lib/i18n/t';
 import { fill } from '@/lib/i18n/format';
 import type { ShellData } from '../types';
 import { Brand } from '../shared/ui/brand';
-import { ContactList, OpeningHours, SocialLinks } from '../shared/ui/footer-parts';
+import { ContactList, OpeningHours, LegalLinks, SocialLinks } from '../shared/ui/footer-parts';
 import { SmartLink } from '../shared/ui/smart-link';
 
 /** Columns on the deep brand band: identity and contacts, the school's link columns, hours. */
@@ -51,6 +51,7 @@ export function InstitutionalFooter({ shell }: { shell: ShellData }) {
         <div className="tpl-small mt-14 flex flex-col gap-4 border-t border-white/20 pt-6 text-tpl-band-muted sm:flex-row sm:items-center sm:justify-between">
           <p>{fill(t('site.copyright'), { year: shell.year, name: shell.footer.copyrightName })}</p>
           <SocialLinks shell={shell} />
+          <LegalLinks shell={shell} />
           {shell.attribution.showAltrastateCredit ? <p>{t('site.credit')}</p> : null}
         </div>
       </div>

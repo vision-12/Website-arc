@@ -2,7 +2,7 @@ import { fill } from '@/lib/i18n/format';
 import { t } from '@/lib/i18n/t';
 import type { ShellData } from '../types';
 import { Container } from '../shared/ui/container';
-import { ContactList, OpeningHours, SocialLinks } from '../shared/ui/footer-parts';
+import { ContactList, OpeningHours, LegalLinks, SocialLinks } from '../shared/ui/footer-parts';
 import { SmartLink } from '../shared/ui/smart-link';
 
 /** A warm dark close with rounded top corners: who we are, links, how to reach us, when we're open. */
@@ -51,6 +51,7 @@ export function CommunityFooter({ shell }: { shell: ShellData }) {
               {fill(t('site.copyright'), { year: shell.year, name: shell.footer.copyrightName })}
             </p>
             <SocialLinks shell={shell} />
+            <LegalLinks shell={shell} />
             {shell.attribution.showAltrastateCredit ? <p>{t('site.credit')}</p> : null}
           </div>
         </Container>

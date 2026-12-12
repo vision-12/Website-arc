@@ -540,7 +540,7 @@ const NETWORKS: Array<{ network: Social[number]['network']; label: string; examp
   { network: 'youtube', label: 'YouTube', example: 'https://www.youtube.com/@yourschool' },
   { network: 'linkedin', label: 'LinkedIn', example: 'https://www.linkedin.com/school/yourschool' },
   { network: 'tiktok', label: 'TikTok', example: 'https://www.tiktok.com/@yourschool' },
-  { network: 'whatsapp', label: 'WhatsApp', example: 'https://wa.me/256700000000' },
+  { network: 'whatsapp', label: 'WhatsApp', example: 'https://wa.me/ followed by the number' },
 ];
 
 /** Social tab: one address per network; empty ones are not shown. */

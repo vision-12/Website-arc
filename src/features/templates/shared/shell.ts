@@ -4,12 +4,14 @@ import type { ImageRef, ResolvedNavItem, ShellData } from '../types';
 import { pageIdsOf, resolveLink } from './links';
 import { getImageRefs } from './loaders/media';
 import { getPagePaths } from './loaders/pages';
+import { t } from '@/lib/i18n/t';
 
 /** Everything a template's header and footer need, with links and the logo resolved. */
 export async function resolveShell(settings: SiteSettings, year: number): Promise<ShellData> {
   const targets = [
     ...settings.navigation.flatMap((item) => [item, ...item.children]),
     ...settings.footer.columns.flatMap((column) => column.links),
+    ...legalTargets(settings),
   ];
   const logoId = settings.identity.logoMediaId;
   const [pagePaths, images] = await Promise.all([
@@ -17,6 +19,15 @@ export async function resolveShell(settings: SiteSettings, year: number): Promis
     getImageRefs(logoId ? [logoId] : []),
   ]);
   return buildShell(settings, year, pagePaths, images);
+}
+
+/** The privacy and terms pages, linked from every footer once they are published (P5-F). */
+function legalTargets(settings: SiteSettings) {
+  const { privacyPageId, termsPageId } = settings.legal;
+  return [
+    ...(privacyPageId ? [{ label: t('site.privacy'), pageId: privacyPageId }] : []),
+    ...(termsPageId ? [{ label: t('site.terms'), pageId: termsPageId }] : []),
+  ];
 }
 
 /** Pure part of resolveShell: hidden items and links to unpublished pages are left out. */
@@ -62,6 +73,10 @@ export function buildShell(
       ...(settings.footer.blurb ? { blurb: settings.footer.blurb } : {}),
       columns,
       copyrightName: settings.footer.copyrightName ?? settings.identity.name,
+      legal: legalTargets(settings).flatMap((l) => {
+        const link = resolveLink(l, pagePaths);
+        return link ? [link] : [];
+      }),
     },
     contact: settings.contact,
     social: settings.social,

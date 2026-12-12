@@ -101,6 +101,8 @@ export const enGB = {
     followUs: 'The school on social media',
     copyright: '© {year} {name}',
     credit: 'Website by Altrastate',
+    privacy: 'Privacy policy',
+    terms: 'Terms of use',
     breadcrumb: 'Breadcrumb',
     inThisSection: 'In this section',
     quoteBy: 'Quote from {name}',

@@ -102,3 +102,19 @@ export function formatPhone(e164: string): string {
   const match = /^\+(\d{3})(\d{3})(\d{3})(\d{3,})$/.exec(e164);
   return match ? `+${match[1]} ${match[2]} ${match[3]} ${match[4]}` : e164;
 }
+
+/** The published privacy policy and terms of use (P5-F). Renders nothing until one is published. */
+export function LegalLinks({ shell, className }: { shell: ShellData; className?: string }) {
+  if (shell.footer.legal.length === 0) return null;
+  return (
+    <ul className={className ?? 'flex flex-wrap gap-x-4 gap-y-1'}>
+      {shell.footer.legal.map((l) => (
+        <li key={l.href}>
+          <SmartLink href={l.href} className="tpl-navword min-h-6">
+            {l.label}
+          </SmartLink>
+        </li>
+      ))}
+    </ul>
+  );
+}

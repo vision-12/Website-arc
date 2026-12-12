@@ -42,6 +42,8 @@ export interface ShellData {
     blurb?: string;
     columns: { heading: string; links: ResolvedLink[] }[];
     copyrightName: string;
+    /** The published privacy policy and terms of use (P5-F), shown beside the copyright line. */
+    legal: ResolvedLink[];
   };
   contact: SiteSettings['contact'];
   social: SiteSettings['social'];

@@ -2,7 +2,7 @@ import { fill } from '@/lib/i18n/format';
 import { t } from '@/lib/i18n/t';
 import type { ShellData } from '../types';
 import { Container } from '../shared/ui/container';
-import { ContactList, OpeningHours, SocialLinks } from '../shared/ui/footer-parts';
+import { ContactList, OpeningHours, LegalLinks, SocialLinks } from '../shared/ui/footer-parts';
 import { SmartLink } from '../shared/ui/smart-link';
 
 /** Near-black close: the school's name set large, then contacts, link columns and hours. */
@@ -51,6 +51,7 @@ export function ModernFooter({ shell }: { shell: ShellData }) {
         <div className="tpl-small mt-16 flex flex-col gap-4 border-t border-white/15 pt-6 text-tpl-band-muted sm:flex-row sm:items-center sm:justify-between">
           <p>{fill(t('site.copyright'), { year: shell.year, name: shell.footer.copyrightName })}</p>
           <SocialLinks shell={shell} />
+          <LegalLinks shell={shell} />
           {shell.attribution.showAltrastateCredit ? <p>{t('site.credit')}</p> : null}
         </div>
       </Container>
