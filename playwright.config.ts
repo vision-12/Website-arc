@@ -21,7 +21,7 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testIgnore: /approval\.spec\.ts/,
+      testIgnore: /(approval|appearance)\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },
@@ -30,7 +30,7 @@ export default defineConfig({
     },
     {
       name: 'mobile-360',
-      testIgnore: /approval\.spec\.ts/,
+      testIgnore: /(approval|appearance)\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 360, height: 740 },
@@ -39,12 +39,39 @@ export default defineConfig({
         hasTouch: true,
       },
     },
-    { name: 'android', testIgnore: /approval\.spec\.ts/, use: { ...devices['Pixel 7'] } },
+    {
+      name: 'android',
+      testIgnore: /(approval|appearance)\.spec\.ts/,
+      use: { ...devices['Pixel 7'] },
+    },
     {
       name: 'approval',
       testMatch: /approval\.spec\.ts/,
       dependencies: ['desktop', 'mobile-360', 'android'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+    },
+    // Appearance and Settings change the whole site's look (Phase 5): after approval, one at a time.
+    {
+      name: 'appearance',
+      testMatch: /appearance\.spec\.ts/,
+      dependencies: ['approval'],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 800 },
+        deviceScaleFactor: 2,
+      },
+    },
+    {
+      name: 'appearance-mobile',
+      testMatch: /appearance\.spec\.ts/,
+      dependencies: ['appearance'],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 360, height: 740 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
+      },
     },
   ],
   // Runs against a production build (`npm run build` first) so CSP and caching behave as in production.

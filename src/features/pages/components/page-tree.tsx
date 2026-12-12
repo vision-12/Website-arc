@@ -1,9 +1,35 @@
 'use client';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type CSSProperties, type ReactNode } from 'react';
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import { ArrowDown, ArrowUp, CornerDownRight, CornerUpLeft, FileText, Search } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CornerDownRight,
+  CornerUpLeft,
+  FileText,
+  GripVertical,
+  Search,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,9 +61,58 @@ function heightBelow(pages: PageListItem[], id: string): number {
   return children.length === 0 ? 0 : 1 + Math.max(...children.map((c) => heightBelow(pages, c.id)));
 }
 
+/** A row that can be dragged by its handle (P5-B); the handle is passed to the row's content. */
+function SortableRow({
+  id,
+  label,
+  disabled,
+  className,
+  style,
+  children,
+}: {
+  id: string;
+  label: string;
+  disabled: boolean;
+  className: string;
+  style: CSSProperties | undefined;
+  children: (handle: ReactNode) => ReactNode;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id, disabled });
+  const handle = disabled ? null : (
+    <button
+      type="button"
+      ref={setActivatorNodeRef}
+      {...attributes}
+      {...listeners}
+      aria-label={`Drag ‘${label}’ to change its order`}
+      className="inline-flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
+    >
+      <GripVertical className="size-4" aria-hidden="true" />
+    </button>
+  );
+  return (
+    <li
+      ref={setNodeRef}
+      className={cn(className, isDragging && 'relative z-10 bg-card shadow-lg')}
+      style={{ ...style, transform: CSS.Translate.toString(transform), transition }}
+    >
+      {children(handle)}
+    </li>
+  );
+}
+
 /**
- * The page tree (spec §5.4 `/admin/pages`). Reordering and nesting use buttons that work by
- * keyboard, touch and on old tablets (plan P4-J); drag-and-drop arrives with Phase 5.
+ * The page tree (spec §5.4 `/admin/pages`). Drag a page by its handle to change its order among the
+ * pages beside it (P5-B), or use the buttons, which also nest a page or move it out (plan P4-J);
+ * they work by keyboard, touch and on old tablets.
  */
 export function PageTree({
   pages,
@@ -85,6 +160,30 @@ export function PageTree({
     act(`Moved ‘${p.title}’ ${delta < 0 ? 'up' : 'down'}`, () =>
       reorderPages({ parentId: p.parentId, ids: list }),
     );
+  };
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  const titleOf = (id: string | number) => pages.find((p) => p.id === id)?.title ?? 'page';
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const moved = pages.find((p) => p.id === active.id);
+    const target = pages.find((p) => p.id === over.id);
+    if (!moved || !target) return;
+    if (moved.parentId !== target.parentId) {
+      toast.error(
+        'Not moved',
+        'Dragging changes the order among pages in the same section. Use “Move into the page above” or “Move out of its section” to change section.',
+      );
+      return;
+    }
+    const list = siblingsOf(moved).map((x) => x.id);
+    const next = arrayMove(list, list.indexOf(moved.id), list.indexOf(target.id));
+    act(`Moved ‘${moved.title}’`, () => reorderPages({ parentId: moved.parentId, ids: next }));
   };
 
   if (pages.length === 0)
@@ -143,103 +242,145 @@ export function PageTree({
           No pages match.
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border bg-card" aria-label="Pages">
-          {shown.map((p) => {
-            const siblings = siblingsOf(p);
-            const index = siblings.findIndex((s) => s.id === p.id);
-            const above = index > 0 ? siblings[index - 1] : undefined;
-            const parent = p.parentId ? pages.find((x) => x.id === p.parentId) : undefined;
-            const canNest =
-              above !== undefined &&
-              above.depth + 1 + heightBelow(pages, p.id) <= MAX_PAGE_DEPTH &&
-              !p.systemKey;
-            const tools = canEdit && !filtering;
-            return (
-              <li
-                key={p.id}
-                className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center"
-                style={
-                  filtering ? undefined : { paddingInlineStart: `${0.75 + (p.depth - 1) * 1.5}rem` }
-                }
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href={`/admin/pages/${p.id}` as Route}
-                      className="font-medium underline-offset-4 hover:underline"
-                    >
-                      {p.title}
-                    </Link>
-                    <StatusBadge status={p.status} />
-                    {p.systemKey ? (
-                      <span className="text-xs text-muted-foreground">Built-in page</span>
-                    ) : null}
-                  </div>
-                  <p className="truncate text-sm text-muted-foreground">
-                    {p.path}
-                    {p.status === 'scheduled' && p.publishAt
-                      ? ` · goes live ${formatDateTimeShort(p.publishAt, timezone)}`
-                      : ''}
-                  </p>
-                </div>
-                {tools ? (
-                  <div className={cn('flex flex-wrap gap-1', pending && 'opacity-60')}>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      disabled={!hydrated || pending || index <= 0}
-                      onClick={() => moveBy(p, -1)}
-                      title="Move up"
-                    >
-                      <ArrowUp aria-hidden="true" />
-                      <span className="sr-only">Move ‘{p.title}’ up</span>
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      disabled={!hydrated || pending || index === siblings.length - 1}
-                      onClick={() => moveBy(p, 1)}
-                      title="Move down"
-                    >
-                      <ArrowDown aria-hidden="true" />
-                      <span className="sr-only">Move ‘{p.title}’ down</span>
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      disabled={!hydrated || pending || !canNest}
-                      title="Move into the page above"
-                      onClick={() =>
-                        above &&
-                        act(`Moved ‘${p.title}’ inside ‘${above.title}’`, () =>
-                          movePage({ id: p.id, version: p.version, parentId: above.id }),
-                        )
-                      }
-                    >
-                      <CornerDownRight aria-hidden="true" />
-                      <span className="sr-only">Move ‘{p.title}’ into the page above</span>
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      disabled={!hydrated || pending || !parent || p.systemKey !== null}
-                      title="Move out of its section"
-                      onClick={() =>
-                        parent &&
-                        act(`Moved ‘${p.title}’ out of ‘${parent.title}’`, () =>
-                          movePage({ id: p.id, version: p.version, parentId: parent.parentId }),
-                        )
-                      }
-                    >
-                      <CornerUpLeft aria-hidden="true" />
-                      <span className="sr-only">Move ‘{p.title}’ out of its section</span>
-                    </Button>
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onDragEnd}
+          accessibility={{
+            screenReaderInstructions: {
+              draggable:
+                'To move a page among the pages beside it, press Space, use the up and down arrow keys, then press Space again. Press Escape to cancel.',
+            },
+            announcements: {
+              onDragStart: ({ active }) => `Picked up ${titleOf(active.id)}.`,
+              onDragOver: ({ active, over }) =>
+                over ? `${titleOf(active.id)} is over ${titleOf(over.id)}.` : undefined,
+              onDragEnd: ({ active, over }) =>
+                over ? `${titleOf(active.id)} dropped at ${titleOf(over.id)}.` : 'Not moved.',
+              onDragCancel: ({ active }) => `Cancelled. ${titleOf(active.id)} was not moved.`,
+            },
+          }}
+        >
+          <SortableContext
+            items={shown.map((p) => p.id)}
+            strategy={verticalListSortingStrategy}
+            disabled={!canEdit || filtering || pending || !hydrated}
+          >
+            <ul className="divide-y rounded-lg border bg-card" aria-label="Pages">
+              {shown.map((p) => {
+                const siblings = siblingsOf(p);
+                const index = siblings.findIndex((s) => s.id === p.id);
+                const above = index > 0 ? siblings[index - 1] : undefined;
+                const parent = p.parentId ? pages.find((x) => x.id === p.parentId) : undefined;
+                const canNest =
+                  above !== undefined &&
+                  above.depth + 1 + heightBelow(pages, p.id) <= MAX_PAGE_DEPTH &&
+                  !p.systemKey;
+                const tools = canEdit && !filtering;
+                return (
+                  <SortableRow
+                    key={p.id}
+                    id={p.id}
+                    label={p.title}
+                    disabled={!tools || pending || !hydrated}
+                    className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center"
+                    style={
+                      filtering
+                        ? undefined
+                        : { paddingInlineStart: `${0.75 + (p.depth - 1) * 1.5}rem` }
+                    }
+                  >
+                    {(handle) => (
+                      <>
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          {handle}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                href={`/admin/pages/${p.id}` as Route}
+                                className="font-medium underline-offset-4 hover:underline"
+                              >
+                                {p.title}
+                              </Link>
+                              <StatusBadge status={p.status} />
+                              {p.systemKey ? (
+                                <span className="text-xs text-muted-foreground">Built-in page</span>
+                              ) : null}
+                            </div>
+                            <p className="truncate text-sm text-muted-foreground">
+                              {p.path}
+                              {p.status === 'scheduled' && p.publishAt
+                                ? ` · goes live ${formatDateTimeShort(p.publishAt, timezone)}`
+                                : ''}
+                            </p>
+                          </div>
+                        </div>
+                        {tools ? (
+                          <div className={cn('flex flex-wrap gap-1', pending && 'opacity-60')}>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              disabled={!hydrated || pending || index <= 0}
+                              onClick={() => moveBy(p, -1)}
+                              title="Move up"
+                            >
+                              <ArrowUp aria-hidden="true" />
+                              <span className="sr-only">Move ‘{p.title}’ up</span>
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              disabled={!hydrated || pending || index === siblings.length - 1}
+                              onClick={() => moveBy(p, 1)}
+                              title="Move down"
+                            >
+                              <ArrowDown aria-hidden="true" />
+                              <span className="sr-only">Move ‘{p.title}’ down</span>
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              disabled={!hydrated || pending || !canNest}
+                              title="Move into the page above"
+                              onClick={() =>
+                                above &&
+                                act(`Moved ‘${p.title}’ inside ‘${above.title}’`, () =>
+                                  movePage({ id: p.id, version: p.version, parentId: above.id }),
+                                )
+                              }
+                            >
+                              <CornerDownRight aria-hidden="true" />
+                              <span className="sr-only">Move ‘{p.title}’ into the page above</span>
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              disabled={!hydrated || pending || !parent || p.systemKey !== null}
+                              title="Move out of its section"
+                              onClick={() =>
+                                parent &&
+                                act(`Moved ‘${p.title}’ out of ‘${parent.title}’`, () =>
+                                  movePage({
+                                    id: p.id,
+                                    version: p.version,
+                                    parentId: parent.parentId,
+                                  }),
+                                )
+                              }
+                            >
+                              <CornerUpLeft aria-hidden="true" />
+                              <span className="sr-only">Move ‘{p.title}’ out of its section</span>
+                            </Button>
+                          </div>
+                        ) : null}
+                      </>
+                    )}
+                  </SortableRow>
+                );
+              })}
+            </ul>
+          </SortableContext>
+        </DndContext>
       )}
     </div>
   );

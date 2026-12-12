@@ -14,6 +14,8 @@ export interface CspOptions {
    * before upload (ADR-018). It does not allow eval() of strings.
    */
   allowWasm?: boolean;
+  /** Admin pages only: the Appearance screen shows the template preview in a frame (spec §6.4). */
+  allowSelfFrames?: boolean;
 }
 
 /** Third-party hosts the site may show images from (video thumbnails, static maps). */
@@ -38,6 +40,7 @@ export function buildCsp({
   isDev = false,
   frameAncestors = 'none',
   allowWasm = false,
+  allowSelfFrames = false,
 }: CspOptions): string {
   if (!/^[A-Za-z0-9+/=_-]{16,}$/.test(nonce)) throw new Error('CSP nonce is missing or malformed');
   const supabase = new URL(supabaseUrl).origin;
@@ -59,7 +62,7 @@ export function buildCsp({
     'img-src': ["'self'", 'data:', 'blob:', supabase, ...IMAGE_HOSTS],
     'font-src': ["'self'"],
     'connect-src': ["'self'", supabase, supabaseWs, ...(isDev ? ['ws:'] : [])],
-    'frame-src': [...FRAME_HOSTS],
+    'frame-src': [...(allowSelfFrames ? ["'self'"] : []), ...FRAME_HOSTS],
     'media-src': ["'self'", supabase],
     'worker-src': ["'self'", 'blob:'],
     'manifest-src': ["'self'"],

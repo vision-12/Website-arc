@@ -62,6 +62,14 @@ describe('buildCsp', () => {
     expect(prod['script-src']).not.toContain("'wasm-unsafe-eval'");
   });
 
+  it('lets admin pages frame the site itself (the Appearance preview), and nothing else does', () => {
+    const admin = parse(
+      buildCsp({ nonce, supabaseUrl: 'https://abcd.supabase.co', allowSelfFrames: true }),
+    );
+    expect(admin['frame-src']).toContain("'self'");
+    expect(prod['frame-src']).not.toContain("'self'");
+  });
+
   it('rejects a missing nonce', () => {
     expect(() => buildCsp({ nonce: '', supabaseUrl: 'https://abcd.supabase.co' })).toThrow(/nonce/);
   });

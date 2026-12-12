@@ -1,5 +1,12 @@
 'use client';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -51,6 +58,14 @@ const WIDTHS = [
   { px: 1280, label: 'Computer' },
 ] as const;
 
+const NARROW = '(max-width: 767px)';
+const subscribeNarrow = (onChange: () => void) => {
+  const query = window.matchMedia(NARROW);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+const isNarrow = () => window.matchMedia(NARROW).matches;
+
 export interface AppearanceEditorProps {
   version: number;
   live: AppearanceValues;
@@ -83,7 +98,10 @@ export function AppearanceEditor(props: AppearanceEditorProps) {
   const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState<'publish' | 'discard' | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [width, setWidth] = useState<(typeof WIDTHS)[number]['px']>(1280);
+  const [chosenWidth, setWidth] = useState<(typeof WIDTHS)[number]['px'] | null>(null);
+  // On a phone or small tablet the preview starts at phone width, so it isn't cropped.
+  const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
+  const width = chosenWidth ?? (narrow ? 360 : 1280);
   const summaryRef = useRef<HTMLDivElement>(null);
   const template = useRef(values.theme.template);
   useEffect(() => {
@@ -402,7 +420,14 @@ export function AppearanceEditor(props: AppearanceEditorProps) {
               <p className="text-sm text-muted-foreground">
                 Only you see this preview. It shows your changes, including ones not published yet.
               </p>
-              <div className="h-[70dvh] overflow-auto rounded-xl border bg-muted">
+              <div
+                role="region"
+                aria-label="Preview, scrollable"
+                // A scrolling area must be reachable by keyboard (axe scrollable-region-focusable).
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                tabIndex={0}
+                className="h-[70dvh] overflow-auto rounded-xl border bg-muted"
+              >
                 {previewUrl ? (
                   <iframe
                     key={previewUrl}
