@@ -87,6 +87,19 @@ On Vercel, `vercel.json` runs both jobs as Vercel Schedules (publish every 15 mi
 
 **E2E.** `e2e/cms.spec.ts` covers the Phase 4 journeys. `e2e/approval.spec.ts` switches the site-wide approval setting, so it runs in its own Playwright project after all the others. The editor's journey waits for the next whole minute to test scheduling, so it takes about two minutes.
 
+## Phase 5: appearance and settings
+
+| Task                               | How                                                                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Change the look, homepage, menus   | `/admin/appearance` (school or super admin). Edits autosave to your own working copy; **Publish changes** puts them live (ADR-019)   |
+| School details, contact, time zone | `/admin/settings`                                                                                                                    |
+| See unpublished appearance changes | The preview beside the editor, or **Open full page** (a ten-minute link bound to you)                                                |
+| Built-in About and Legal pages     | Created as drafts by the Phase 5 migration on an installed school, or by `private.ensure_system_pages()` at the end of the demo seed |
+
+**Images in settings** (logo, icon, sharing picture, homepage photos) are recorded in `media_usages` under `site_settings`, so each needs a description and can't be trashed while used. A seed or script that writes `site_settings` directly must use described photos, or the write fails with `ALT_TEXT_REQUIRED`.
+
+**E2E.** `e2e/appearance.spec.ts` changes the whole site's look, so it runs in its own Playwright projects (`appearance`, then `appearance-mobile`) after `approval`, and puts the settings back afterwards. To run only these: `npx playwright test --project appearance --no-deps`.
+
 ## Changing auth settings
 
 `supabase/config.toml` holds the local auth settings: sign-up disabled, 12-character passwords, TOTP, email templates and rate limits. After editing it, `npx supabase stop && npm run db:start`.

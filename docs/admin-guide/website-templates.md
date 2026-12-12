@@ -28,9 +28,13 @@ Your school website can use one of four looks, called **templates**. A template 
 
 The system checks this. Switching template changes only the template setting, and every switch is recorded in the activity log.
 
-## Previewing a template
+## Switching template
 
-From Phase 5, the **Appearance** page has a template picker with a live preview. The preview shows your real homepage in the template you are considering, without saving anything. Preview links last 10 minutes and only work for the person who opened them.
+1. Open **Website appearance** in the menu on the left.
+2. On the **Template** tab, select the template you want. The **Preview** beside it (below it on a phone) shows your real homepage in that template straight away. Use **Phone**, **Tablet** and **Computer** to see each size.
+3. Nothing changes on the website yet. When you are happy, select **Publish changes**.
+
+Only you see the preview, and it shows any other unpublished changes you have made on the Appearance page too. See `appearance.md`.
 
 ## Good to know
 

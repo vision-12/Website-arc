@@ -116,6 +116,7 @@ test('change the template, colours and logo, see the preview, publish, and the s
   const logo = guest.getByRole('banner').locator('img').first();
   await expect(logo).toBeVisible();
   expect(await logo.getAttribute('src')).not.toMatch(/\.svg/);
+  await screenshot(guest, 'public-home-after-publish');
   await guest.close();
   expect(cspViolations).toEqual([]);
 });
@@ -252,6 +253,7 @@ test('settings and the built-in pages: school name, then the privacy policy goes
   await expect(guest).toHaveTitle(/Demo School of the Test/);
   await guest.getByRole('contentinfo').getByRole('link', { name: 'Privacy policy' }).click();
   await expect(guest.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible();
+  await screenshot(guest, 'public-privacy-policy');
   await guest.close();
   expect(cspViolations).toEqual([]);
 });
