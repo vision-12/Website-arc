@@ -1,6 +1,6 @@
 # Phase 5 — Homepage & institutional pages (plan)
 
-**Status:** **Approved 12 Dec 2026** (P5-A … P5-G as recommended; Q17 confirmed). In progress.
+**Status:** **Done** (12 Dec 2026). Plan approved 12 Dec 2026 (P5-A … P5-G as recommended; Q17 confirmed). Outcome and changes against this plan: §8.
 **Inputs:**
 - MP §3.1–3.4 (customisation layers, `site_settings` contract, template engine, homepage section registry), §11 (admin UX) and §12 (Phase 5 prompt, Definition of Done)
 - Spec §4.3 (appearance & settings actions), §5.1 (`/`, `/about`, `/legal`), §5.4 (`/admin/appearance`, `/admin/settings`), §6.2–6.4 (theme pipeline, section registry, template preview), §7.2 step 7 (system pages)
@@ -101,3 +101,38 @@ School details (name, short name, motto, founded, school type, curricula), Conta
 - Admissions, Retention & privacy, Redirects (+ CSV import) and Email settings tabs → Phases 12–14 (P5-G).
 - Content of the Academics and Admissions system pages → Phases 7 and 12, which build those sections.
 - Custom domain, Resend sender domain, sign-in setup on the hosted project → go-live (Phase 15) and the current setup walkthrough.
+
+## 8. Outcome (12 Dec 2026)
+
+### Definition of Done (MP §12), item by item
+
+Evidence lives in `docs/plan/evidence/phase-05/`.
+
+| Item | Result | Evidence |
+|---|---|---|
+| One migration, applied to a fresh DB | ✅ `20261212000100_appearance.sql`; `supabase db reset` applies all 18 cleanly. **The live project gets it after your approval** (see the PR) | `verification.txt` |
+| pgTAP red first, then green; advisors clean | ✅ 27 files, 233 assertions; `39_appearance.sql` (22) was run red first; db lint and advisors clean | `pgtap-red.txt`, `verification.txt` |
+| Zod shared by browser and actions | ✅ section settings, theme with the contrast rule, menu, footer, social, SEO and the settings tabs are checked in the browser and again in the actions | unit and integration tests |
+| Every action calls `requirePermission`, matrix rows | ✅ `check:actions`; the new matrix covers all 8 appearance and settings actions (signed out, no permission, invalid input) and fails if an action has no row | `verification.txt` |
+| Unit + integration | ✅ unit 295 (92.9 % statements); integration 136, including publish-together, conflict, audit, settings version checks and the credit toggle | `verification.txt` |
+| E2E incl. axe and CSP; screenshots 360/1280 | ✅ full suite 150 passed, 0 failed, 46 skipped by design. Phase 5 journeys: template + colours (refused, suggested shade) + SVG logo → preview → publish → public site; homepage built by keyboard; appearance conflict; template switch checksum through the UI; settings and publishing the privacy page; both screens at 360 px | `verification.txt`, `screenshots/` |
+| Typecheck, lint, build; JS budget | ✅ new admin routes ◐; the public budget test passes (dnd-kit loads on admin screens only) | `verification.txt` |
+| Audit entries | ✅ `settings.published` (sections listed) for every publish; `settings.update` (before/after) for every settings save; the database's `settings.updated` row as before | integration tests |
+| Admin-guide pages | ✅ `appearance.md`, `homepage.md`, `menu-and-footer.md`, `school-settings.md`; `website-templates.md` gains the how-to | |
+| `progress.md`; no TODOs without an issue link | ✅ | |
+
+### Changes against this plan
+
+- **SVG logos are drawn into PNG in the browser**, not on the server (P5-C, ADR-019). The bucket keeps refusing SVG and the uploaded PNG is still re-encoded by `sharp`; this avoided an SVG bucket type and a server-side SVG renderer.
+- **Admin CSP:** admin pages may frame the site itself (the Appearance preview). Signing in ends with a Server Action redirect that Next.js follows without a reload, so the first admin page keeps the sign-in page's CSP: the staff sign-in routes now get the admin-only allowances too (`frame-src 'self'`, and `'wasm-unsafe-eval'` for HEIC, which had the same latent problem since Phase 4).
+- **JSON-LD without raw HTML:** React writes a script element's text as-is, so the escaped JSON is ordinary children and `dangerouslySetInnerHTML` stays banned.
+- **Only changed sections are published**, so a colleague's later publish of another tab isn't undone.
+- **Footer legal links** appear automatically once the privacy or terms page is published, in all four templates.
+- **"Head teacher's message"** can't be added until the Staff directory exists (it needs a staff profile); the other module-fed sections can be added now and show once their module exists.
+- **Demo data:** the three testimonial portraits gained descriptions, which the new "used in" tracking for settings requires.
+
+### Known issues
+
+- **Cache warnings (pre-existing):** the production server logs "Unexpected cache miss after cache warming phase during prerendering" when content is published while pages re-render. The same warnings occur on `main` as merged after Phase 4; every test passes. To be investigated separately.
+- **Preview placement:** the preview sits beside the editor on screens 1,536 px and wider, and below it elsewhere.
+
