@@ -1,0 +1,74 @@
+# Phase 5 pgTAP, red before the migration (2026-12-12T07:19:23Z)
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/Website-arc/supabase/tests/000_setup_helpers.sql:4: NOTICE:  schema "tests" already exists, skipping
+/home/user/Website-arc/supabase/tests/000_setup_helpers.sql ....... ok
+/home/user/Website-arc/supabase/tests/00_rls_enabled.sql .......... ok
+/home/user/Website-arc/supabase/tests/01_policy_uid_initplan.sql .. ok
+/home/user/Website-arc/supabase/tests/02_definer_search_path.sql .. ok
+/home/user/Website-arc/supabase/tests/03_policy_text.sql .......... ok
+/home/user/Website-arc/supabase/tests/10_anon_reads.sql ........... ok
+/home/user/Website-arc/supabase/tests/11_anon_writes.sql .......... ok
+/home/user/Website-arc/supabase/tests/20_role_isolation.sql ....... ok
+/home/user/Website-arc/supabase/tests/21_deactivated.sql .......... ok
+/home/user/Website-arc/supabase/tests/22_escalation.sql ........... ok
+/home/user/Website-arc/supabase/tests/23_mfa.sql .................. ok
+/home/user/Website-arc/supabase/tests/24_support_access.sql ....... ok
+/home/user/Website-arc/supabase/tests/25_session_rpcs.sql ......... ok
+/home/user/Website-arc/supabase/tests/30_lifecycle.sql ............ ok
+/home/user/Website-arc/supabase/tests/31_append_only.sql .......... ok
+/home/user/Website-arc/supabase/tests/32_audit_trail.sql .......... ok
+/home/user/Website-arc/supabase/tests/33_content_drafts.sql ....... ok
+/home/user/Website-arc/supabase/tests/34_media_usages.sql ......... ok
+/home/user/Website-arc/supabase/tests/35_publish_due.sql .......... ok
+/home/user/Website-arc/supabase/tests/36_pages_tree.sql ........... ok
+/home/user/Website-arc/supabase/tests/37_dashboard.sql ............ ok
+/home/user/Website-arc/supabase/tests/38_api_grants.sql ........... ok
+psql:/home/user/Website-arc/supabase/tests/39_appearance.sql:55: ERROR:  function public.publish_appearance(jsonb, integer) does not exist
+LINE 1: select is(public.publish_appearance(jsonb_build_object(
+                  ^
+HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+/home/user/Website-arc/supabase/tests/39_appearance.sql ........... 
+# Failed test 1: "an administrator keeps an appearance working copy"
+#     died: 42501: new row violates row-level security policy for table "content_drafts"
+#         CONTEXT:
+#             SQL statement "insert into public.content_drafts as d (entity_type, entity_id, data, base_version, updated_by, updated_at)
+#               values (p_entity_type, p_entity_id, p_data, p_base_version, (select auth.uid()), now())
+#               on conflict (entity_type, entity_id, updated_by) do update
+#                 set data = excluded.data, base_version = excluded.base_version, updated_at = excluded.updated_at
+#                 where d.updated_at < now() - interval '5 seconds'
+#               returning d.updated_at"
+#             PL/pgSQL function public.save_working_copy(text,uuid,integer,jsonb) line 4 at SQL statement
+#             SQL statement "select public.save_working_copy('appearance', '00000000-0000-4000-8000-000000000001', 1,
+#               '{"theme":{"primary":"#1f3a5f"}}')"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 4: "publishing appearance needs appearance.manage"
+#       caught: 42883: function public.publish_appearance(unknown, integer) does not exist
+#       wanted: 42501
+# Failed test 5: "only appearance sections can be published from the Appearance screen"
+#       caught: 42883: function public.publish_appearance(unknown, integer) does not exist
+#       wanted: 22023
+# Failed test 6: "publishing nothing is refused"
+#       caught: 42883: function public.publish_appearance(unknown, integer) does not exist
+#       wanted: 22023
+# Failed test 7: "a stale version gets the conflict error"
+#       caught: 42883: function public.publish_appearance(unknown, integer) does not exist
+#       wanted: 40001
+Dubious, test returned 3 (wstat 768, 0x300)
+Failed 20/22 subtests 
+/home/user/Website-arc/supabase/tests/40_submit_application.sql ... 
+# Failed (TODO) test 1: "submit_application rejects a client-supplied status"
+# Failed (TODO) test 2: "submit_application rejects a client-supplied reference"
+ok
+/home/user/Website-arc/supabase/tests/41_reference.sql ............ ok
+/home/user/Website-arc/supabase/tests/44_storage_staff.sql ........ ok
+/home/user/Website-arc/supabase/tests/45_auth_admin_jobs.sql ...... ok
+
+Test Summary Report
+-------------------
+/home/user/Website-arc/supabase/tests/39_appearance.sql         (Wstat: 768 (exited 3) Tests: 7 Failed: 5)
+  Failed tests:  1, 4-7
+  Non-zero exit status: 3
+  Parse errors: Bad plan.  You planned 22 tests but ran 7.
+Files=27, Tests=218,  3 wallclock secs ( 0.11 usr  0.03 sys +  0.26 cusr  0.13 csys =  0.53 CPU)
+Result: FAIL
+error running container: exit 1

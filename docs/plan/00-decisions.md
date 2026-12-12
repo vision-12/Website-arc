@@ -22,7 +22,7 @@ The open questions in spec §9 were not individually answered. Each one therefor
 | Q14 PII in alert emails | Link only, no message content | Phase 11 |
 | Q15 admissions JS budget | 150 KB on the admissions form route only | Phase 12 |
 | Q16 replying to enquiries | `mailto:` in v1 | Phase 11 |
-| Q17 Altrastate credit toggle | Editable by `settings.manage` | Phase 5 |
+| Q17 Altrastate credit toggle | **Confirmed 12 Dec 2026 (Phase 5 plan):** editable by `settings.manage` (Super Administrator, School Administrator), on the Settings › Features tab | Confirmed |
 | Q18 application-fee text | Optional rich-text block on the intake | Phase 12 |
 | Q19 reference year | Submission year | Phase 12 |
 | Q20 Content Editor scope | Pages, news, resources and gallery, per spec §2.5 | Phase 2 |
@@ -46,3 +46,10 @@ The open questions in spec §9 were not individually answered. Each one therefor
 | P4-I | Scheduled publishing and housekeeping run as **Vercel Schedules with path targets** (`GET`, `Authorization: Bearer CRON_SECRET`, which path targets send). A private `function` target was not used: MP §5 specifies the `/api/cron/*` route with `CRON_SECRET`, App Router route handlers aren't standalone build-output functions, and the routes stay testable without Vercel | Spec §4.8 `vercel.json` crons |
 | P4-J | Pages are reordered with move buttons; drag-and-drop comes with Phase 5 | Spec §5.4 "drag to reorder/nest" (Phase 4 part) |
 | P4-L | Trash is emptied automatically by the Phase 13 retention job; until then nothing is deleted without a person | — |
+| P5-A | Appearance changes are held in the editor's own working copy (`content_drafts`, entity `appearance`, autosaved) and go live together with **Publish changes** (one transaction, one version check); **Discard changes** drops the copy. ADR-019 | Spec §4.3 per-section saves |
+| P5-B | dnd-kit with keyboard reordering for homepage sections, menu items and the Website pages tree; the Move buttons stay | — |
+| P5-C | SVG accepted for the logo and favicon only, converted to PNG before it is stored; the SVG is never stored or served. ADR-019 | Spec §4.2 SVG sanitisation |
+| P5-D | Hero video slides deferred to Phase 9 (Gallery); image slides only in Phase 5 | Spec §6.3 `kind: video` |
+| P5-E | A brand colour that fails WCAG AA is refused, with a plain-language reason and a suggested shade | — |
+| P5-F | A data migration creates the About and Legal system pages as drafts (idempotent); Privacy and Terms are templates with marked gaps for the school's lawyer and list processors and regions | Spec §7.2 step 7 (production seed) for these pages |
+| P5-G | `/admin/settings` in Phase 5: School details, Contact, Locale, Features (incl. Altrastate credit). Admissions, Retention & privacy, Redirects, Email tabs come with Phases 12–14 | Spec §5.4 full tab list |

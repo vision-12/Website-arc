@@ -1688,6 +1688,7 @@ export type Database = {
         Returns: number;
       };
       my_access: { Args: Record<PropertyKey, never>; Returns: Json };
+      publish_appearance: { Args: { p_sections: Json; p_version: number }; Returns: number };
       publish_due_content: {
         Args: Record<PropertyKey, never>;
         Returns: {

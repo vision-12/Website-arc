@@ -1,6 +1,6 @@
 # Phase 5 — Homepage & institutional pages (plan)
 
-**Status:** **Draft, waiting for approval.**
+**Status:** **Approved 12 Dec 2026** (P5-A … P5-G as recommended; Q17 confirmed). In progress.
 **Inputs:**
 - MP §3.1–3.4 (customisation layers, `site_settings` contract, template engine, homepage section registry), §11 (admin UX) and §12 (Phase 5 prompt, Definition of Done)
 - Spec §4.3 (appearance & settings actions), §5.1 (`/`, `/about`, `/legal`), §5.4 (`/admin/appearance`, `/admin/settings`), §6.2–6.4 (theme pipeline, section registry, template preview), §7.2 step 7 (system pages)
