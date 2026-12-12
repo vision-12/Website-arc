@@ -20,6 +20,8 @@ const Payload = z
     k: TemplateKey,
     e: z.number().int().positive(),
     o: PreviewOverrides.optional(),
+    /** Merge the viewer's own appearance working copy (ADR-019). */
+    d: z.literal(true).optional(),
   })
   .strict();
 export type PreviewPayload = z.infer<typeof Payload>;
@@ -30,7 +32,12 @@ const sign = (body: string, secret: string) =>
   createHmac('sha256', secret).update(`preview.v1.${body}`).digest('base64url');
 
 export function signPreviewToken(
-  input: { userId: string; template: z.infer<typeof TemplateKey>; overrides?: PreviewOverrides },
+  input: {
+    userId: string;
+    template: z.infer<typeof TemplateKey>;
+    overrides?: PreviewOverrides;
+    draft?: true;
+  },
   secret: string,
   now: number = Date.now(),
 ): string {
@@ -40,6 +47,7 @@ export function signPreviewToken(
     k: input.template,
     e: Math.floor(now / 1000) + PREVIEW_TOKEN_TTL_SECONDS,
     ...(input.overrides ? { o: input.overrides } : {}),
+    ...(input.draft ? { d: true as const } : {}),
   };
   const body = Buffer.from(JSON.stringify(Payload.parse(payload))).toString('base64url');
   const token = `${body}.${sign(body, secret)}`;

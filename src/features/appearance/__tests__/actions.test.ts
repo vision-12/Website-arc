@@ -3,6 +3,8 @@ import { ForbiddenError } from '@/lib/auth/errors';
 
 const requirePermission = vi.fn();
 vi.mock('@/lib/auth/access', () => ({ requirePermission, requireUser: vi.fn() }));
+vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
+vi.mock('next/cache', () => ({ updateTag: vi.fn() }));
 vi.mock('@/lib/env/server', () => ({
   serverEnv: () => ({ PREVIEW_TOKEN_SECRET: 'a-test-secret-that-is-long-enough-to-sign-links' }),
 }));

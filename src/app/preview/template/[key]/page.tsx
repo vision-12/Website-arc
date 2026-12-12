@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { applyPreview, readPreviewToken } from '@/features/appearance/preview';
+import { mergeCopy, readAppearanceCopy } from '@/features/appearance/working-copy';
+import { createClient } from '@/lib/supabase/server';
 import { TemplateKey } from '@/features/appearance/schema';
 import { getSiteSettings } from '@/features/cms/settings/queries';
 import { getTemplate } from '@/features/templates/registry';
@@ -62,8 +64,12 @@ async function Preview({ params, searchParams }: { params: Params; searchParams:
   if (!result.ok)
     return <PreviewMessage kind={result.error === 'expired' ? 'expired' : 'invalid'} />;
 
-  const { settings: saved } = await getSiteSettings();
-  const settings = applyPreview(saved, result.payload);
+  const { settings: live } = await getSiteSettings();
+  // A link from the Appearance screen shows the viewer's own unpublished changes (ADR-019).
+  const copy = result.payload.d
+    ? await readAppearanceCopy(await createClient(), access.userId)
+    : null;
+  const settings = applyPreview(mergeCopy(live, copy?.data ?? null), result.payload);
   const definition = getTemplate(settings.theme.template);
   const [shell, planned] = await Promise.all([
     resolveShell(settings, await currentYear()),
